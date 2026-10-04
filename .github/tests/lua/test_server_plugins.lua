@@ -251,12 +251,21 @@ for _,faction in ipairs({'Alliance','Horde'}) do
             local quest = BisTooltip_ItemAcquisition[130025]
             assert(quest and quest[1].kind == 'ACTIVITY', 'Whitemane quest route missing')
             local routes = BisTooltip_ItemAcquisition[130023]
-            local hasQuest, hasVendor = false, false
+            local hasQuest, hasPhase2Emblem = false, false
             for _, entry in ipairs(routes or {}) do
                 if entry.kind == 'ACTIVITY' then hasQuest = true end
-                if entry.kind == 'VENDOR' then hasVendor = true end
+                if entry.kind == 'VENDOR' then
+                    for _, cost in ipairs(entry.cost or {}) do
+                        if cost.currency == 'Emblem of Ascension'
+                            or cost.currency == 'Emblem of Ascension II'
+                            or cost.currency == 'Emblem of Ascension III' then
+                            hasPhase2Emblem = true
+                        end
+                    end
+                end
             end
-            assert(hasQuest and hasVendor, 'Whitemane quest/vendor alternatives lost')
+            assert(hasQuest and not hasPhase2Emblem,
+                'Whitemane quest route or Phase 2 Emblem policy lost')
             assert(not BisTooltip_ItemAcquisition[315003], 'deferred upgrade became a source')
         elseif plugin:find('WOTLK5_S2', 1, true) then
             local scroll = BisTooltip_ItemAcquisition[5000762]
