@@ -4,7 +4,7 @@
 
 **A Core data overlay for Frostmourne custom currencies, vendor offers, and legendary rankings.**
 
-![Version 1.0.1](https://img.shields.io/badge/version-1.0.1-4c8eda)
+![Version 1.0.2](https://img.shields.io/badge/version-1.0.2-4c8eda)
 ![WoW 3.3.5a](https://img.shields.io/badge/WoW-3.3.5a-c79c6e)
 
 </div>
@@ -35,7 +35,7 @@ Do not place the plugin inside the Core folder. Enable only the server overlay t
 
 ## What the Overlay Adds
 
-- **Custom-currency offers:** reviewed Echo of the Titans routes are active. Emblem of Ascension vendor data is retained but disabled until the Phase 2 vendor rescan.
+- **Custom-currency offers:** includes reviewed Echo of the Titans prices and the December 2, 2026 Dalaran vendor prices for Emblem of Ascension and Ascended Crest.
 - **Reviewed Justice and Valor prices:** vendor offers replace obsolete vendor prices while keeping non-vendor drops, tokens, marks, and activities.
 - **Legendary rank insertions:** selected Frostmourne legendary weapons move to rank 1 for supported class/spec/phase targets without duplicating the item.
 - **Known activity sources:** confirmed quest/drop methods are added as activity descriptions when an exact merchant cost or encounter is not part of the data.
@@ -57,7 +57,8 @@ After installing both current packages:
 2. Check item `45286` with `/bisemblem 45286` or its Core tooltip. It should include an **Echo of the Titans** vendor cost.
 3. Select Mage → Arcane → T7 and inspect the Weapon slot. Atiesh item `130023` should be the leading legendary ranking.
 4. Switch the bottom-bar database selector to **wowtbc.gg**, wait for the view to rebuild, then switch back to **WoWSimsBP (STANDARD)**.
-5. Recheck the currency route and representative ranking. The acquisition must not duplicate, and the legendary insertion must return when its class/spec/phase target exists. Emblem of Ascension routes remain hidden until they are rescanned for Phase 2.
+5. Recheck the currency route and representative ranking. Each acquisition should appear once, and the legendary insertion should return when its class/spec/phase target exists.
+6. Run `/bisemblem 40455` for the 25 Emblem of Ascension offer and `/bisemblem 1500066` for the 15 Ascended Crest offer. Item `39728` should show both 700 Valor and 12 Emblem of Ascension as separate offers.
 
 Some profiles or phases are not present in both bundled databases. Core safely defers a valid overlay target that the active database cannot display; that does not turn the plugin into a third database.
 

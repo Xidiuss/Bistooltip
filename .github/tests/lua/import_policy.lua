@@ -61,6 +61,9 @@ local function check()
     end
     return false
   end
+  assert(hasVendor(40455,"Emblem of Ascension",25),"missing staff offer from Magistrix Vergilius")
+  assert(hasVendor(39728,"Emblem of Ascension",12),"missing Ascension alternative to Valor")
+  assert(hasVendor(1500066,"Ascended Crest",15),"missing blade offer from Magistrix Ghostel")
   -- Owner scans dated 2026-10-05; chest/gloves prices confirmed for all classes.
   local reviewed={
     {"Valor",700,{39728,39757,40191,40207,40267,40268,40321,40322,40337,40342}},
@@ -97,7 +100,9 @@ local function check()
       assert(amount==group[2] and currency==group[1],"incorrect displayed vendor cost for "..id)
       local vendors,seen=0,{}
       for _,entry in ipairs(BisTooltip_ItemAcquisition[id]) do
-        if entry.kind=="VENDOR" then vendors=vendors+1 end
+        if entry.kind=="VENDOR" and entry.cost[1].currency~="Emblem of Ascension" then
+          vendors=vendors+1
+        end
         seen[BisTooltip_FormatSource(entry)]=true
       end
       assert(vendors==1,"obsolete vendor price retained for "..id)
@@ -121,7 +126,9 @@ local function check()
       local seen,vendors={},0
       for _,entry in ipairs(entries) do
         seen[BisTooltip_FormatSource(entry)]=true
-        if entry.kind=="VENDOR" then vendors=vendors+1 end
+        if entry.kind=="VENDOR" and entry.cost[1].currency~="Emblem of Ascension" then
+          vendors=vendors+1
+        end
       end
       assert(vendors==1,"obsolete vendor price retained for "..id)
       for source in pairs(baseline[id] or {}) do
@@ -130,20 +137,21 @@ local function check()
     end
   end
   assert(priced==119,"expected 119 reviewed Justice/Valor offers, got "..priced)
+  local scanned={["Emblem of Ascension"]=0,["Ascended Crest"]=0}
   for id,entries in pairs(BisTooltip_ItemAcquisition) do
     for _,entry in ipairs(entries) do
       assert(entry.kind~="VENDOR" or #entry.cost>0,"unverified empty vendor source for "..id)
       if entry.kind=="VENDOR" then
         for _,cost in ipairs(entry.cost) do
-          local isPhase2Emblem=cost.currency=="Emblem of Ascension"
-            or cost.currency=="Emblem of Ascension II"
-            or cost.currency=="Emblem of Ascension III"
-          assert(not isPhase2Emblem,
-            "phase 2 Emblem source is active for "..id..": "..tostring(cost.currency))
+          assert(cost.currency~="Emblem of Ascension II" and cost.currency~="Emblem of Ascension III",
+            "unverified Emblem source is active for "..id..": "..tostring(cost.currency))
+          if scanned[cost.currency] then scanned[cost.currency]=scanned[cost.currency]+1 end
         end
       end
     end
   end
+  assert(scanned["Emblem of Ascension"]==251,"expected 251 scanned Ascension offers")
+  assert(scanned["Ascended Crest"]==200,"expected 200 scanned Ascended Crest offers")
   assert(hasRoute(132001,"ACTIVITY","Whitemane quest (details pending)"),"Sulfuras quest route missing")
   assert(hasRoute(132003,"ACTIVITY","Whitemane quest (details pending)"),"Thunderfury quest route missing")
   assert(hasRoute(150005,"DROP","NAXXRAMAS_25N_KEL_THUZAD"),"Stormcoil 25N Kel'Thuzad drop missing")
@@ -154,4 +162,4 @@ local function check()
 end
 check()
 for round=1,4 do BisTooltip_ReplayOverlay(); check() end
-say("Whitemane import policy: OK (37 ranks; phase 2 Emblem sources disabled; 119 Justice/Valor prices; 5 commendations; 195 PvP prices; four replays)")
+say("Whitemane import policy: OK (37 ranks; 451 Ascension vendor offers; 119 Justice/Valor prices; 5 commendations; 195 PvP prices; four replays)")
