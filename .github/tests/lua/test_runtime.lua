@@ -318,6 +318,36 @@ test("Your specialization uses the shared player context result", function()
         "shared Spellhance context was not shown in Your specialization")
 end)
 
+test("tooltip phase lock uses only the selected phase for all specializations", function()
+    Bistooltip_wowtbc_phases = {"T7", "T8", "T9", "T10", "RS"}
+    local earlier = {T7 = {{123}}}
+    Bistooltip_bislists.Shaman.Spellhance.T8 = {{456, 123}}
+    Bistooltip_bislists.Shaman.Other = {T7 = {{123}}, T8 = {{456, 123}}, T9 = {{123}}}
+    Bistooltip_bislists.Shaman.Earlier = earlier
+    for _, phase in ipairs({"T9", "T10", "RS"}) do
+        Bistooltip_bislists.Shaman.Spellhance[phase] = {{123}}
+    end
+    Bistooltip_spec_icons.Shaman.Other = "other-icon"
+    Bistooltip_spec_icons.Shaman.Earlier = "earlier-icon"
+
+    local function render()
+        GameTooltip.lines, GameTooltip.doubleLines = {}, {}
+        GameTooltip.scripts.OnTooltipSetItem(GameTooltip)
+        return table.concat(GameTooltip.doubleLines, "\n") .. "\n" .. table.concat(GameTooltip.lines, "\n")
+    end
+    local unlocked = render()
+    assert(unlocked:find("Earlier", 1, true), "unlocked tooltip missed the earlier-only spec")
+    assert(BistooltipState.SetPhase(2, "T8"))
+    BistooltipState.LockPhase()
+    local locked = render()
+    BistooltipState.UnlockPhase()
+    assert(locked:find("T8 alt 2", 1, true), "locked tooltip missed the T8 rank")
+    for _, label in ipairs({"T7", "T9", "T10", "RS", "Earlier"}) do
+        assert(not locked:find(label, 1, true), "locked tooltip included " .. label)
+    end
+    assert(render() == unlocked, "unlock did not restore the full ranking")
+end)
+
 test("tooltip source lines request native TOKEN item textures", function()
     dofile("Bistooltip/SourceFormatter.lua")
     local texture = "Interface\\Icons\\INV_Misc_QuestionMark"

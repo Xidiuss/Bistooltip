@@ -4,7 +4,7 @@
 
 **Best-in-Slot rankings, acquisition details, and a practical gear checklist for World of Warcraft 3.3.5a.**
 
-![Version 3.0.0](https://img.shields.io/badge/version-3.0.0-4c8eda)
+![Version 3.0.1](https://img.shields.io/badge/version-3.0.1-4c8eda)
 ![WoW 3.3.5a](https://img.shields.io/badge/WoW-3.3.5a-c79c6e)
 ![License MIT](https://img.shields.io/badge/license-MIT-2ea44f)
 

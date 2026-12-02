@@ -1,5 +1,9 @@
 # BiSTooltip Changelog
 
+## 3.0.1 — 2026-12-02
+
+- Fixed item tooltip rankings to show only the phase selected with LOCK. Unlocking restores rankings from every phase.
+
 ## 3.0.0 — 2026-10-01
 
 - Stabilized the MAIN, BIS, and VENDOR views so database changes, frame reopening, filtering, and overlay replay do not duplicate, omit, or retain stale rows.

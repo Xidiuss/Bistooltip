@@ -261,30 +261,23 @@ local function printClassName(tooltip, class_name)
 end
 
 -- Search function for BIS lists
--- Now respects blocked phase - only shows items from phases up to and including blocked phase
+-- When locked, only show ranks from the selected phase.
 function searchIDInBislistsClassSpec(structure, id, class, spec, filterByBlockedPhase)
     local paths = {}
     local seen = {}
     
     -- Get blocked phase from saved variables
     local blockedPhase = nil
-    local blockedPhaseIndex = nil
     if filterByBlockedPhase and BistooltipAddon and BistooltipAddon.db and BistooltipAddon.db.char then
         blockedPhase = BistooltipAddon.db.char.blocked_phase
-        blockedPhaseIndex = BistooltipAddon.db.char.blocked_phase_index
     end
 
     -- Sort phases according to Bistooltip_wowtbc_phases order
     local sortedPhases = {}
     if Bistooltip_wowtbc_phases then
-        for phaseIdx, phase in ipairs(Bistooltip_wowtbc_phases) do
-            -- If phase is blocked, only include phases up to and including blocked phase
-            if blockedPhaseIndex then
-                if phaseIdx > blockedPhaseIndex then
-                    break  -- Skip phases after blocked phase
-                end
-            end
-            if structure and structure[class] and structure[class][spec] and structure[class][spec][phase] then
+        for _, phase in ipairs(Bistooltip_wowtbc_phases) do
+            if (not blockedPhase or phase == blockedPhase)
+                and structure and structure[class] and structure[class][spec] and structure[class][spec][phase] then
                 table.insert(sortedPhases, phase)
             end
         end
