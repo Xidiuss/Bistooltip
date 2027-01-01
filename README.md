@@ -39,7 +39,7 @@ BiSTooltip Core is a universal addon for standard World of Warcraft: Wrath of th
 
 ## Quick Start
 
-1. Download the Core package from the `main` branch.
+1. Download [BiSTooltip Core 3.1.0](https://github.com/Xidiuss/Bistooltip/releases/download/core-v3.1.0/BiSTooltip-Core-3.1.0.zip).
 2. Copy the `Bistooltip` folder into `World of Warcraft/Interface/AddOns/`.
 3. Confirm that the manifest is at `Interface/AddOns/Bistooltip/Bistooltip.toc`.
 4. Enable **Bis-Tooltip** at character selection and log in or reload the UI.
@@ -60,7 +60,7 @@ All required libraries are included. DataStore and DataStore_Inventory are optio
 
 ## Main Window
 
-The main window keeps class, specialization, and phase controls together with the following controls:
+Choose a class, specialization and phase, then use the controls below.
 
 | Control | Purpose |
 | --- | --- |
@@ -85,7 +85,19 @@ Select a vendor item and click the cart at the end of its row. Open the wishlist
 
 Hover over either name or icon in the comparison to see its tooltip. Click to open the item link or Shift-click to insert it in chat. Right-click a grid item while VENDOR or the wishlist is open to set or clear your reference for that specialization and slot.
 
-With a compatible scoring plugin, the signed EP value compares the planned item with the indicated reference. A saved off-spec set, phase target or empty slot can serve as the reference when the current equipment is unsuitable. An asterisk marks a static estimate. Proc effects, set bonuses and exact character caps may change the result.
+### Reading the comparison
+
+The default preview follows the specialization saved with each wishlist entry. The label under the items identifies the calculation and its reference. Use **OPTIONS → Wishlist → Comparison unit → EP** to see equivalence points instead. The optimizer still uses EP per mark when available.
+
+| Unit | What the estimate measures |
+| --- | --- |
+| DPS | Change in auto-attack damage or one repeated damage spell per second. |
+| HPS | Change in potential direct healing per second from the indicated spell, before overhealing. |
+| EHP | Change in effective health against physical hits from a level 83 attacker, using health and armor. |
+
+These are estimates for one action or damage type. They do not predict a full raid rotation, encounter, healing assignment or avoidance. The reference can be equipped gear, a saved set, a manual choice, a phase target or an empty slot. A standard level 80 model is used when matching character stats are unavailable. A tilde marks a role estimate. A starred EP result excludes effects such as procs or set bonuses. Missing inputs can trigger a fallback to EP.
+
+The stripe beside a price indicates selection (blue), another spec (purple), sufficient marks (green) or a shortfall (yellow). The budget shows the character's balance after planned purchases. A dash means the balance is unknown.
 
 ## Ranking Databases
 
@@ -112,6 +124,9 @@ Ownership markers are guidance, not a replacement for checking storage that is u
 
 Open settings with `/bis config` or the **OPTIONS** tab. Available controls include:
 
+- independent **Main font** and **Wishlist font** increases from +0 to +5 px, on top of window scale;
+- wishlist and comparison visibility, role or EP display, and optional value bars;
+- cart or dot markers with adjustable color, size and outline, or no marker;
 - automatic language selection or a manual override followed by a UI reload;
 - minimap icon visibility;
 - class-name separators in tooltips;

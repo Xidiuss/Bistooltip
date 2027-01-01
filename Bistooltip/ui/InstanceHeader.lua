@@ -11,6 +11,7 @@ BistooltipInstanceHeader = BistooltipInstanceHeader or {}
 
 -- Dependencies
 local State = BistooltipState
+local Shop = BistooltipData and BistooltipData.Shopping
 local Pools = BistooltipPools
 local Constants = BistooltipConstants
 
@@ -259,6 +260,7 @@ local function AcquireHeader(parent)
 
         -- Collapse indicator
         local indicator = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        if Shop and Shop.trackFont then Shop.trackFont(indicator) end
         indicator:SetPoint("LEFT", HEADER_PADDING, 0)
         indicator:SetWidth(COLLAPSE_INDICATOR_WIDTH)
         indicator:SetJustifyH("CENTER")
@@ -274,18 +276,21 @@ local function AcquireHeader(parent)
 
         -- Instance name
         local nameLabel = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        if Shop and Shop.trackFont then Shop.trackFont(nameLabel) end
         nameLabel:SetPoint("LEFT", icon, "RIGHT", 6, 0)
         nameLabel:SetJustifyH("LEFT")
         header._nameLabel = nameLabel
 
         -- Item count
         local countLabel = header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        if Shop and Shop.trackFont then Shop.trackFont(countLabel) end
         countLabel:SetPoint("RIGHT", -HEADER_PADDING, 0)
         countLabel:SetJustifyH("RIGHT")
         header._countLabel = countLabel
 
         -- Progress text
         local progressLabel = header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        if Shop and Shop.trackFont then Shop.trackFont(progressLabel) end
         progressLabel:SetPoint("RIGHT", countLabel, "LEFT", -12, 0)
         progressLabel:SetJustifyH("RIGHT")
         header._progressLabel = progressLabel

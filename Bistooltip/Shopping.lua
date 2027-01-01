@@ -382,6 +382,7 @@ function S.rememberGear()
     local outfit={}
     for slot in pairs(inventory) do outfit[slot]=equipped(slot,current) end
     S.db.outfits[current]=outfit
+    if S.captureBaseline then S.captureBaseline(current) end
     return current
 end
 
@@ -442,5 +443,5 @@ function S.summary()
             return a.index<b.index
         end)
     end
-    return rows,totals
+    return rows,totals,current
 end

@@ -125,6 +125,7 @@ local function CreateStyledButton(parent, text, width, height, onClick, tooltipT
 
     -- Label
     local label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    if Shop and Shop.trackFont then Shop.trackFont(label) end
     label:SetPoint("CENTER", 0, 0)
     label:SetText(text or "")
     ApplyTextColor(label, STYLE.COLORS.TEXT_NORMAL)
@@ -1849,6 +1850,7 @@ local function CreateProgressBar(containerFrame)
 
         -- Text with slight shadow effect
         local text = progressBarFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        if Shop and Shop.trackFont then Shop.trackFont(text) end
         text:SetPoint("CENTER")
         ApplyTextColor(text, STYLE.COLORS.TEXT_BRIGHT)
         progressBarFrame._text = text
@@ -1938,6 +1940,7 @@ local function CreateCustomHeader(yOffset)
         customHeaderFrame._labels = {}
         for labelIdx = 1, 12 do
             local label = customHeaderFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            if Shop and Shop.trackFont then Shop.trackFont(label) end
             customHeaderFrame._labels[labelIdx] = label
         end
     end
@@ -1998,6 +2001,7 @@ local function CreateCustomHeader(yOffset)
 
         -- Placeholder text with consistent dim color
         local placeholder = searchFrame:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+        if Shop and Shop.trackFont then Shop.trackFont(placeholder) end
         placeholder:SetPoint("LEFT", 6, 0)
         placeholder:SetText(L("Search..."))
         ApplyTextColor(placeholder, STYLE.COLORS.TEXT_DIM)
@@ -2311,6 +2315,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
             -- Reuse or create slot label
             if not row._slotLabel then
                 row._slotLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                if Shop and Shop.trackFont then Shop.trackFont(row._slotLabel) end
             end
             row._slotLabel:ClearAllPoints()
             row._slotLabel:SetPoint("LEFT", row, "LEFT", col.x, mainRowYOffset)
@@ -2480,6 +2485,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
             -- Reuse FontStrings to prevent accumulation
             if not planFrame._bossText then
                 planFrame._bossText = planFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                if Shop and Shop.trackFont then Shop.trackFont(planFrame._bossText) end
             end
             local bossText = planFrame._bossText
             bossText:ClearAllPoints()
@@ -2511,6 +2517,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
             -- LINE 2: Item name (reuse FontString)
             if not planFrame._itemText then
                 planFrame._itemText = planFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+                if Shop and Shop.trackFont then Shop.trackFont(planFrame._itemText) end
             end
             local itemText = planFrame._itemText
             itemText:ClearAllPoints()
@@ -2541,6 +2548,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
             end
             if not planFrame._enchLabel then
                 planFrame._enchLabel = planFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                if Shop and Shop.trackFont then Shop.trackFont(planFrame._enchLabel) end
             end
 
             -- Hide enchant elements by default
@@ -2689,6 +2697,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
                             if statText ~= "" then
                                 if not planFrame._gemLabels[gemCount] then
                                     planFrame._gemLabels[gemCount] = planFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                                    if Shop and Shop.trackFont then Shop.trackFont(planFrame._gemLabels[gemCount]) end
                                 end
                                 local statLabel = planFrame._gemLabels[gemCount]
                                 statLabel:ClearAllPoints()
@@ -2848,6 +2857,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
             if col.type == "lockstatus" then
                 if not row._lockStatusLabel then
                     row._lockStatusLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                    if Shop and Shop.trackFont then Shop.trackFont(row._lockStatusLabel) end
                 end
                 local statusLabel = row._lockStatusLabel
                 statusLabel:ClearAllPoints()
@@ -2887,6 +2897,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
             -- SOURCE column: Boss/Vendor/Quest name (reuse FontString)
             if not row._sourceLabel then
                 row._sourceLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                if Shop and Shop.trackFont then Shop.trackFont(row._sourceLabel) end
             end
             local sourceLabel = row._sourceLabel
             sourceLabel:ClearAllPoints()
@@ -2953,6 +2964,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
             -- MODE column: Raid difficulty (N/HM/HC)
             if not row._modeLabel then
                 row._modeLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                if Shop and Shop.trackFont then Shop.trackFont(row._modeLabel) end
             end
             local modeLabel = row._modeLabel
             modeLabel:ClearAllPoints()
@@ -3062,6 +3074,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
             -- Compact price; full multi-part/alternative offers live in sources.
             if not row._costLabel then
                 row._costLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                if Shop and Shop.trackFont then Shop.trackFont(row._costLabel) end
             end
             local costLabel = row._costLabel
             costLabel:ClearAllPoints()
@@ -3109,6 +3122,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
             -- DROP% column: Drop chance percentage
             if not row._dropLabel then
                 row._dropLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                if Shop and Shop.trackFont then Shop.trackFont(row._dropLabel) end
             end
             local dropLabel = row._dropLabel
             dropLabel:ClearAllPoints()
@@ -3229,6 +3243,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
             -- ILVL column: Item level (reuse FontString)
             if not row._ilvlLabel then
                 row._ilvlLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                if Shop and Shop.trackFont then Shop.trackFont(row._ilvlLabel) end
             end
             local ilvlLabel = row._ilvlLabel
             ilvlLabel:ClearAllPoints()
@@ -3328,6 +3343,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
         if enchName then
             if not row._enchDetailName then
                 row._enchDetailName = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                if Shop and Shop.trackFont then Shop.trackFont(row._enchDetailName) end
             end
             row._enchDetailName:ClearAllPoints()
             row._enchDetailName:SetPoint("LEFT", row, "LEFT", 176, enchantRowY)
@@ -3352,6 +3368,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
         -- "GEMS" label in the gems column area (x=102)
         if not row._gemDetailLabel then
             row._gemDetailLabel = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            if Shop and Shop.trackFont then Shop.trackFont(row._gemDetailLabel) end
         end
         row._gemDetailLabel:ClearAllPoints()
         row._gemDetailLabel:SetPoint("LEFT", row, "LEFT", 102, gemRowY)
@@ -3399,6 +3416,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
             if statText ~= "" then
                 if not row._gemDetailStats[i] then
                     row._gemDetailStats[i] = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+                    if Shop and Shop.trackFont then Shop.trackFont(row._gemDetailStats[i]) end
                 end
                 local statLabel = row._gemDetailStats[i]
                 statLabel:ClearAllPoints()
@@ -3675,6 +3693,7 @@ drawSpecData = function()
         -- Create or show empty message label
         if not customContentFrame._emptyLabel then
             customContentFrame._emptyLabel = customContentFrame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            if Shop and Shop.trackFont then Shop.trackFont(customContentFrame._emptyLabel) end
             customContentFrame._emptyLabel:SetPoint("TOP", 0, -50)
             -- Use FIXED width from Constants
             customContentFrame._emptyLabel:SetWidth((Constants.UI.MAIN_FRAME_WIDTH or 600) - 4 - 24 - 40)
@@ -3986,6 +4005,7 @@ local function ShowDropdownMenu(dropdown, items, selectedKey, onSelect)
             itemBtn._bg = itemBg
 
             local itemLabel = itemBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            if Shop and Shop.trackFont then Shop.trackFont(itemLabel) end
             itemLabel:SetPoint("LEFT", 8, 0)
             itemLabel:SetPoint("RIGHT", -8, 0)
             itemLabel:SetJustifyH("LEFT")
@@ -4075,6 +4095,7 @@ local function CreateNativeDropdown(parent, width, height, actionBarStyle)
 
     -- Label text
     local label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    if Shop and Shop.trackFont then Shop.trackFont(label) end
     if btn._actionBarStyle then
         label:SetPoint("CENTER", -4, 0)
         label:SetJustifyH("CENTER")
@@ -4088,6 +4109,7 @@ local function CreateNativeDropdown(parent, width, height, actionBarStyle)
 
     -- Arrow indicator (use "v" instead of Unicode - WoW 3.3.5a font compatibility)
     local arrow = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    if Shop and Shop.trackFont then Shop.trackFont(arrow) end
     arrow:SetPoint("RIGHT", -6, 0)
     arrow:SetText("v")
     ApplyTextColor(arrow, STYLE.COLORS.TEXT_DIM)
@@ -4348,6 +4370,7 @@ local function CreateNewTabBar(parent)
 
         -- Label text
         local label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        if Shop and Shop.trackFont then Shop.trackFont(label) end
         label:SetPoint("CENTER")
         label:SetText(L(tabName))
         btn._label = label
@@ -4492,6 +4515,7 @@ local function CreateFilterBarButton(parent, text, width, height, initialActive,
 
     -- Label text
     local label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    if Shop and Shop.trackFont then Shop.trackFont(label) end
     label:SetPoint("CENTER")
     label:SetText(text)
     btn._label = label
@@ -4816,6 +4840,7 @@ local function CreateExportPopup()
 
     -- Title
     local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    if Shop and Shop.trackFont then Shop.trackFont(title) end
     title:SetPoint("TOP", 0, -10)
     title:SetText("|cFF00CCFFBis-Tooltip Export|r")
 
@@ -4866,6 +4891,7 @@ local function CreateExportPopup()
 
         -- Label
         local label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        if Shop and Shop.trackFont then Shop.trackFont(label) end
         label:SetPoint("CENTER")
         label:SetText(text)
         label:SetTextColor(0.9, 0.9, 0.9)
@@ -4901,6 +4927,7 @@ local function CreateExportPopup()
 
     -- Copy instruction
     local copyLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    if Shop and Shop.trackFont then Shop.trackFont(copyLabel) end
     copyLabel:SetPoint("BOTTOM", buttonBar, "TOP", 0, 2)
     copyLabel:SetText("|cff888888" .. L("Press Ctrl+C to copy (text is auto-selected)") .. "|r")
 
@@ -5366,6 +5393,7 @@ local function CreateNativeMainFrame()
 
     -- Title text
     local titleText = titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    if Shop and Shop.trackFont then Shop.trackFont(titleText) end
     titleText:SetPoint("LEFT", 8, 0)
     titleText:SetTextColor(1, 0.82, 0, 1)
     frame._titleText = titleText
@@ -5399,6 +5427,7 @@ local function CreateNativeMainFrame()
     statusBg:SetVertexColor(0.06, 0.06, 0.08, 1)
 
     local statusText = statusBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    if Shop and Shop.trackFont then Shop.trackFont(statusText) end
     statusText:SetPoint("LEFT", 8, 0)
     statusText:SetTextColor(0.7, 0.7, 0.7, 1)
     frame._statusBar = statusBar
@@ -5415,6 +5444,7 @@ local function CreateNativeMainFrame()
     pluginLamp:SetPoint("LEFT",statusBar,"CENTER",0,0)
     pluginLamp:SetTexture("Interface\\Buttons\\WHITE8x8")
     local pluginText = statusBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    if Shop and Shop.trackFont then Shop.trackFont(pluginText) end
     pluginText:SetPoint("LEFT", pluginLamp, "RIGHT", 5, 0)
     pluginText:SetPoint("RIGHT", scaleHandle, "LEFT", -4, 0)
     pluginText:SetJustifyH("LEFT")

@@ -122,6 +122,26 @@ test("both specialization groups have native images before the first click", fun
     rawset(_G, "Bistooltip_spec_icons", previous)
 end)
 
+test("shopping preferences persist and have safe defaults", function()
+    setup()
+    local args=options.args.shopping.args
+    assert(args.enabled.get() and args.compare.get() and args.graph.get())
+    assert(args.size.get()==16 and args.outline.get()==3)
+    for _,key in ipairs({"mainFont","wishlistFont"}) do
+        assert(args[key].min==0 and args[key].max==5 and args[key].step==1)
+        args[key].set(nil,5)
+        assert(args[key].get()==5)
+    end
+    args.marker.set(nil,"dot")
+    args.color.set(nil,.4,.7,1)
+    args.outline.set(nil,0)
+    args.compare.set(nil,false)
+    assert(saved.global.shoppingUI.marker=="dot" and args.color.get()==.4)
+    assert(args.outline.get()==0 and not args.compare.get())
+    args.enabled.set(nil,false)
+    assert(args.marker.disabled() and args.compare.disabled())
+end)
+
 test("locale changes labels without changing filter keys or rankings", function()
     for _, code in ipairs({"zhCN","zhTW","plPL","deDE","frFR","esES","esMX","ruRU"}) do
         setup({language=code})

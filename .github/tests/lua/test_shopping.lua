@@ -20,6 +20,7 @@ addon("GemData")
 addon("DataProvider")
 addon("StateManager")
 addon("Shopping")
+addon("RolePreview")
 addon("SocketData")
 addon("ShoppingUI")
 local shop=host.BistooltipData.Shopping
@@ -113,6 +114,7 @@ if arg and arg[1] and not arg[1]:match('%.lua$') then
     host.BisTooltip.InsertBiSSlotRank=function() end
     load(arg[1].."/main.lua")
     load(arg[1].."/ShoppingData.lua")
+    load(arg[1].."/WeaponData.lua")
     load(arg[1].."/RaidUpgrades.lua")
     assert(shop.raidBase[1401035]==40395 and not shop.raidBase[440395] and not shop.raidBase[1500123])
     for id in pairs(shop.catalog) do assert(shop.ep[id],"no static score for "..id) end
@@ -150,7 +152,18 @@ function methods:IsShown() return self.shown end
 function methods:IsVisible() return self.shown end
 function methods:GetFrameLevel() return 20 end
 function methods:GetHeight() return self.h end
+function methods:GetFont() return "Font",self.height or 11,"" end
+function methods:SetFont(_,height) self.height=height end
 function methods:SetHeight(h) self.h=h end
+function methods:SetWidth(w) self.w=w end
+function methods:SetSize(w,h) self.w,self.h=w,h end
+function methods:SetVertexColor(r,g,b) self.r,self.g,self.b=r,g,b end
+function methods:SetTexCoord(a,b,c,d) self.coords={a,b,c,d} end
+function methods:GetStringWidth() return self.label and #self.label*7 or 0 end
+function methods:HookScript(k,v)
+    local before=self.scripts[k]
+    self.scripts[k]=function(...) if before then before(...) end;v(...) end
+end
 function methods:GetLeft() return 0 end
 function methods:GetRight() return 600 end
 function methods:GetWidth() return 1400 end
@@ -196,6 +209,43 @@ local function hoverItem(link,id)
     assert(host.GameTooltip.link:find("item:"..id..":",1,true))
     link.scripts.OnLeave(link)
 end
+local settings={}
+host.BistooltipAddon.db.global.shoppingUI=settings
+assert(shop.epBand(-1)==1 and shop.epBand(0)==5 and shop.epBand(24.99)==2)
+assert(shop.epBand(25)==3 and shop.epBand(74.99)==3 and shop.epBand(75)==4)
+assert(panel.preview.shown and panel.meter.shown)
+assert(panel.lines[1].status.shown and panel.lines[1].status.b==1)
+assert(panel.money[1].tint.r==.92 or panel.money[1].tint.g==.74)
+panel.lines[1].cost.scripts.OnEnter(panel.lines[1].cost)
+assert(panel.lines[1].shopHover.shown)
+panel.lines[1].cost.scripts.OnLeave(panel.lines[1].cost)
+assert(not panel.lines[1].shopHover.shown)
+local mainText=shop.trackFont(widget())
+local wishText=shop.trackFont(widget(),"wishlistFont")
+settings.wishlistFont=5
+settings.mainFont=1
+shop.settingsChanged()
+shop.settingsChanged()
+assert(mainText.height==12 and wishText.height==16 and panel.costTitle.height==16)
+settings.mainFont,settings.wishlistFont=5,0
+shop.settingsChanged()
+assert(mainText.height==16 and wishText.height==11)
+settings.mainFont,settings.wishlistFont=0,0
+shop.settingsChanged()
+assert(mainText.height==11 and wishText.height==11)
+settings.metric="ep"
+shop.refresh()
+assert(panel.valueTitle.label=="EP")
+settings.metric="role"
+shop.refresh()
+settings.graph=false
+shop.refresh()
+assert(not panel.meter.shown and not panel.lines[1].meter.shown)
+settings.compare=false
+shop.refresh()
+assert(not panel.preview.shown)
+settings.compare,settings.graph=true,true
+shop.refresh()
 local selection=assert(shop.active)
 hoverItem(panel.compare,selection.id)
 hoverItem(panel.reference,45138)
@@ -242,6 +292,27 @@ shop.sockets[1]=""
 shop.sockets[7]="ryb"
 local first=render(one,0,1)
 local oldCount=first._iconBtnIndex
+local marker=first._iconButtons[1]
+assert(marker.shopBadge.w==16 and marker.shopBadge.coords[3]>.75 and not marker.shopOutline)
+local beforeBadge=marker.shopBadge.coords[3]
+parent:Hide();parent:Show()
+shop.resetIcon(marker)
+shop.decorate(marker,one,1,1,false)
+assert(marker.shopBadge.coords[3]==beforeBadge and not marker.shopOutline)
+marker.scripts.OnEnter(marker)
+assert(first.shopHover.shown)
+marker.scripts.OnLeave(marker)
+assert(not first.shopHover.shown)
+settings.size,settings.marker,settings.outline,settings.color=13,"dot",0,{.5,.4,.3}
+shop.resetIcon(marker)
+shop.decorate(marker,one,1,1,false)
+assert(marker.shopBadge.w==13 and marker.shopBadge.r==.5 and marker.shopBadge.coords[3]<.01)
+assert(marker.shopBadge.coords[1]>.25)
+settings.marker="off"
+shop.resetIcon(marker)
+shop.decorate(marker,one,1,1,false)
+assert(not marker.shopBadge.shown)
+settings.marker="cart"
 local hit=first._iconButtons[1].priceHit
 assert(hit.shown and hit.hint==mark)
 hit.scripts.OnEnter(hit)
@@ -263,6 +334,20 @@ local bis=widget()
 assert(shop.bisCost(bis,{x=366,width=55},1,0) and bis.priceHit.hint==mark)
 shop.resetRow(bis)
 assert(not bis.priceHit.shown)
+host.BisTooltip_ItemAcquisition[8]={offer(mark,1250)}
+host.BistooltipState.SetVendorFilterMode(true)
+shop.decorate(marker,one,8,8,false)
+assert(marker.priceAmount.label=="1250" and marker.priceAmount.w==0)
+host.BistooltipState.SetVendorFilterMode(false)
+settings.enabled=false
+shop.settingsChanged()
+assert(not panel.shown and not shop.open.shown)
+shop.resetRow(normal)
+shop.renderRow(normal,one,1)
+assert(not normal.shopBuy.shown)
+settings.enabled=true
+shop.settingsChanged()
+assert(shop.open.shown)
 print("shopping grid: OK (real renderer, selection, MAIN reuse)")
 
 -- Inventory aliases are one-way and never leak into ranking, pricing or EP.
@@ -318,18 +403,18 @@ if shop.realm=="Frostmourne" then
     host.GetInventoryItemLink=function(_,n) if n==10 then return "item:45927:0" end end
     local worn=shop.summary()
     for _,r in ipairs(worn) do
-        if r.x.id==45840 then assert(r.source=="Equipped" and math.abs(r.delta-34.2)<.01) end
+        if r.x.id==45840 then assert(r.source=="Equipped" and math.abs(r.delta-36.79)<.01) end
     end
     host.BistooltipPlayerContext.GetPlayerClassSpecKeys=function() return "Warrior","Fury" end
     local saved=shop.summary()
     for _,r in ipairs(saved) do
-        if r.x.id==45840 then assert(r.source=="Saved set" and math.abs(r.delta-34.2)<.01) end
+        if r.x.id==45840 then assert(r.source=="Saved set" and math.abs(r.delta-36.79)<.01) end
     end
     shop.db.refs["Priest/Holy/Hands"]=45927
     local compared=shop.summary()
     for _,r in ipairs(compared) do
         if r.x.id==45840 then
-            assert(r.source=="Manual" and r.ref==45927 and math.abs(r.delta-34.2)<.01)
+            assert(r.source=="Manual" and r.ref==45927 and math.abs(r.delta-36.79)<.01)
             print("Holy T8: Touch of the Occult vs Handwraps of Resonance",r.delta,r.approximate)
         end
     end

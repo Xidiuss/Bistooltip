@@ -71,6 +71,7 @@ DataProvider.lua
 # Layer 4: State Management (depends on Utils)
 StateManager.lua
 Shopping.lua
+RolePreview.lua
 SocketData.lua
 ShoppingUI.lua
 

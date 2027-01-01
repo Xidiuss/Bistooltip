@@ -15,8 +15,34 @@ local function shade(f,r,g,b)
     f.fill=bg
 end
 
+local fallback={}
+local function options()
+    local db=BistooltipAddon and BistooltipAddon.db
+    return db and db.global and db.global.shoppingUI or fallback
+end
+-- Only opt-in addon regions. Store the original size so opening OPTIONS never compounds it.
+local fonts=setmetatable({}, {__mode="k"})
+local function applyFont(label,base)
+    local extra=options()[base.scope] or 0
+    if base.applied~=extra then
+        label:SetFont(base.path,base.height+extra,base.flags)
+        base.applied=extra
+    end
+end
+function S.trackFont(label,scope)
+    if not label or not label.GetFont or fonts[label] then return label end
+    local path,height,flags=label:GetFont()
+    if path and height and height>0 then
+        local base={scope=scope or "mainFont",path=path,height=height,flags=flags or "",applied=0}
+        fonts[label]=base
+        applyFont(label,base)
+    end
+    return label
+end
+
 local function frame(parent,x,y,w,h)
     local f=CreateFrame("Frame",nil,parent)
+    f.fontScope=parent.fontScope
     f:SetPoint("TOPLEFT",parent,"TOPLEFT",x,-y)
     f:SetSize(w,h)
     shade(f,.07,.07,.095)
@@ -29,9 +55,129 @@ local function text(parent,x,y,w,size)
     label:SetWidth(w)
     label:SetJustifyH("LEFT")
     if size then label:SetFont(BistooltipConstants.FONTS.DEFAULT,size,"") end
-    return label
+    return S.trackFont(label,parent.fontScope)
 end
 
+local function strip(f,x,y,w,h,r,g,b,a)
+    local t=f:CreateTexture(nil,"BORDER")
+    t:SetPoint("TOPLEFT",x,-y)
+    t:SetSize(w,h)
+    t:SetTexture(white)
+    t:SetVertexColor(r,g,b,a or 1)
+    return t
+end
+
+-- Keep the highlight on the row, including when a child button owns the mouse.
+local function rowLight(row,on)
+    if not row or not row.shopHover then return end
+    show(row.shopHover,on)
+    if row.shopChildren then
+        for _,light in ipairs(row.shopChildren) do show(light,on) end
+    end
+end
+local function enterRow(self) rowLight(self.shopRow,true) end
+local function leaveRow(self) rowLight(self.shopRow,false) end
+local function hoverTarget(f,row)
+    f.shopRow=row
+    if f.fill and not f.shopLight then
+        f.shopLight=f:CreateTexture(nil,"OVERLAY")
+        f.shopLight:SetTexture(.28,.65,.85,.13)
+        f.shopLight:SetAllPoints()
+        f.shopLight:Hide()
+        row.shopChildren=row.shopChildren or {}
+        table.insert(row.shopChildren,f.shopLight)
+    end
+    f:HookScript("OnEnter",enterRow)
+    f:HookScript("OnLeave",leaveRow)
+end
+local function highlight(row)
+    if not row.shopHover then
+        row.shopHover=row:CreateTexture(nil,"BORDER",nil,2)
+        row.shopHover:SetAllPoints()
+        row.shopHover:SetTexture(.28,.65,.85,.13)
+        row:EnableMouse(true)
+        row.shopRow=row
+    end
+    rowLight(row,false)
+    row:SetScript("OnEnter",enterRow)
+    row:SetScript("OnLeave",leaveRow)
+end
+
+-- Fixed EP scale centered at zero. Numeric values remain readable above 100.
+local bands={
+    {1,.34,.28,"|cffff5747"},
+    {1,.58,.18,"|cffff942e"},
+    {1,.86,.27,"|cffffdb45"},
+    {.32,.95,.54,"|cff52f28a"},
+    {.65,.66,.72,gray},
+}
+function S.epBand(delta)
+    if not delta or delta==0 then return 5 end
+    if delta<0 then return 1 end
+    if delta<25 then return 2 end
+    if delta<75 then return 3 end
+    return 4
+end
+
+local function meter(parent,x,y,w)
+    local f=frame(parent,x,y,w,6)
+    f.fill:SetVertexColor(.04,.04,.055,1)
+    f.value=strip(f,0,1,1,4,1,1,1)
+    local zero=strip(f,w/2,0,1,6,.86,.86,.9)
+    zero:SetDrawLayer("ARTWORK")
+    f.half=w/2
+    return f
+end
+
+local function paintMeter(f,delta)
+    if options().graph==false or not delta then f:Hide();return end
+    f:Show()
+    local color=bands[S.epBand(delta)]
+    local fill=f.value
+    show(fill,delta~=0)
+    if delta==0 then return end
+    fill:ClearAllPoints()
+    fill:SetPoint(delta<0 and "RIGHT" or "LEFT",f,"CENTER",0,0)
+    fill:SetWidth(math.max(1,f.half*math.min(1,math.abs(delta)/100)))
+    fill:SetVertexColor(color[1],color[2],color[3],1)
+end
+
+local function badge(b,id,slot)
+    local cfg=options()
+    if cfg.enabled==false or cfg.marker=="off" or not S.price(id) then return end
+    local size=cfg.size or 16
+    local outline=cfg.outline or 3
+    local col=cfg.marker=="dot" and 1 or 0
+    if S.find(S.slotName(slot.slot_name),id) then col=col+2 end
+    local color=cfg.color
+    local a,bx=col/4+.002,(col+1)/4-.002
+    local t=b.shopBadge
+    t:SetSize(size,size)
+    -- Fill and outline are one baked texture. UI hide/show cannot reverse their draw order.
+    t:SetTexCoord(a,bx,outline/4+.002,(outline+1)/4-.002)
+    if color then t:SetVertexColor(color[1],color[2],color[3],1)
+    else t:SetVertexColor(1,.86,.37,1) end
+    t:Show()
+
+end
+
+local function priceStatus(f,r,current,active,available)
+    local state=f.status
+    local code,label
+    if active then code,label="selected",L("Selected")
+    elseif current and r.x.profile~=current then code,label="other",L("Other spec")
+    elseif r.have then code,label="owned",L("Owned")
+    elseif available and r.cost then
+        if available>=r.cost then code,label="ready",L("Affordable")
+        else code,label="short",L("Missing marks") end
+    end
+    show(state,code)
+    if code=="selected" then state:SetVertexColor(.28,.64,1,1)
+    elseif code=="other" then state:SetVertexColor(.76,.44,1,1)
+    elseif code=="ready" or code=="owned" then state:SetVertexColor(.21,.88,.47,1)
+    elseif code=="short" then state:SetVertexColor(1,.82,.22,1) end
+    f.cost.hint=(label and label.."\n" or "")..r.x.currency.."\n"..L("Cycle vendor price")
+end
 local function tooltip(self)
     GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
     if self.item then
@@ -51,6 +197,8 @@ local function button(parent,x,y,w,h,label,click)
     b:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2")
     b:SetNormalFontObject("GameFontHighlightSmall")
     b:SetText(label)
+    b.fontScope=parent.fontScope
+    S.trackFont(b:GetFontString(),b.fontScope)
     b:SetScript("OnClick",click)
     b:SetScript("OnEnter",function(self)
         if self.item or self.hint then tooltip(self) end
@@ -100,6 +248,7 @@ local function setPrice(parent,c,x,y,w,size)
         hit:SetScript("OnEnter",tooltip)
         hit:SetScript("OnLeave",function() GameTooltip:Hide() end)
         parent.priceHit=hit
+        hoverTarget(hit,parent.shopRow or parent)
         local amount=text(parent,x,-y,w-size-1,w<50 and 10 or 11)
         amount:SetHeight(size)
         amount:SetJustifyH("RIGHT")
@@ -108,8 +257,9 @@ local function setPrice(parent,c,x,y,w,size)
     parent.priceIcon:ClearAllPoints()
     parent.priceIcon:SetPoint("TOPLEFT",x+w-size,y)
     parent.priceAmount:ClearAllPoints()
-    parent.priceAmount:SetPoint("TOPLEFT",x,y)
-    parent.priceAmount:SetWidth(w-size-1)
+    -- Keep the number right-aligned against the coin. An unconstrained
+    -- FontString cannot replace its last digits with an ellipsis.
+    parent.priceAmount:SetPoint("RIGHT",parent.priceIcon,"LEFT",-1,0)
     parent.priceIcon:Hide()
     parent.priceHit:Hide()
     parent.priceAmount:Hide()
@@ -120,7 +270,21 @@ local function setPrice(parent,c,x,y,w,size)
             parent.priceIcon:Show()
             parent.priceHit.hint=m[1]
             parent.priceHit:Show()
-            parent.priceAmount:SetText(c.amount..(w<50 and "" or "x"))
+            local amount=parent.priceAmount
+            local digits=tostring(c.amount)
+            local space=w-size-1
+            local font=BistooltipConstants.FONTS.DEFAULT
+            local px=(w<50 and (#digits>=4 and 9 or 10) or 11)+(options().mainFont or 0)
+            amount:SetWidth(0)
+            amount:SetFont(font,px,"")
+            amount:SetText(digits..(w<50 and "" or "x"))
+            if (amount:GetStringWidth() or 0)>space then
+                amount:SetText(digits)
+                while px>8 and (amount:GetStringWidth() or 0)>space do
+                    px=px-1
+                    amount:SetFont(font,px,"")
+                end
+            end
             parent.priceAmount:Show()
             return true
         end
@@ -135,12 +299,13 @@ function S.bisCost(row,col,id,offset)
 end
 
 local function points(r)
-    if not r.delta then return "" end
-    local value=r.delta
-    local sign=value>0 and green or value<0 and red or gray
+    if not r.value then return "" end
+    local value=r.value
+    local sign=bands[S.epBand(r.scale)][4]
     local number=value==0 and "0" or string.format("%+.1f",value):gsub("%.0$","")
+    if math.abs(value)>=100 then number=string.format("%+.0f",value) end
     if value~=0 and math.abs(value)<.05 then number=string.format("%+.2f",value) end
-    return sign..number..(r.approximate and "*" or "").."|r"
+    return sign..number..(r.basis and "~" or (r.approximate and "*" or "")).."|r"
 end
 
 local function price(c)
@@ -172,9 +337,9 @@ local function comparisonItem(parent,x)
     link.pic:SetSize(34,34)
     link.pic:SetPoint("LEFT",3,0)
     link.caption=text(link,42,3,171,10)
-    link.caption:SetHeight(15)
+    link.caption:SetHeight(17)
     link.name=text(link,42,19,171,11)
-    link.name:SetHeight(17)
+    link.name:SetHeight(20)
     if link.name.SetWordWrap then link.name:SetWordWrap(false) end
     return link
 end
@@ -192,8 +357,8 @@ local function updateComparison(r)
     local x=r.x
     setComparisonItem(panel.compare,x.id,"Wishlist")
     setComparisonItem(panel.reference,r.ref,r.source)
-    panel.change:SetText(points(r)..(r.delta and " EP" or ""))
-    local a,b=S.stats and S.stats[x.id],S.stats and S.stats[r.ref]
+    panel.change:SetText(points(r)..(r.value and " "..r.unit or ""))
+    local a,b=S.previewStats(x.id),S.previewStats(r.ref)
     if not r.ref and r.source=="Empty slot" then b={} end
     local plus,minus={},{}
     if a and b then
@@ -207,8 +372,8 @@ local function updateComparison(r)
     end
     panel.plus:SetText(green..table.concat(plus,"   ").."|r")
     panel.minus:SetText(red..table.concat(minus,"   ").."|r")
-    panel.note:SetText(gray..(r.approximate and L("* Static stats only") or
-        (r.delta and L("Estimated EP, 32 rating below caps") or L("Right-click a reference item in MAIN"))).."|r")
+    panel.note:SetText(gray..(r.basis or (r.approximate and L("* Static stats only") or
+        (r.delta and L("Estimated EP, 32 rating below caps") or L("Right-click a reference item in MAIN")))).."|r")
 end
 
 local function moveEntry(b)
@@ -223,6 +388,9 @@ end
 
 local function line(parent,n)
     local f=frame(parent,7,66+(n-1)*43,476,42)
+    local base=n%2==0 and .102 or .072
+    f.fill:SetVertexColor(base,base,base+.02,1)
+    highlight(f)
     f.up=button(f,0,1,18,19,"+",moveEntry)
     f.down=button(f,0,22,18,19,"-",moveEntry)
     f.up.step,f.down.step=-1,1
@@ -236,20 +404,23 @@ local function line(parent,n)
     f.item.pic:SetSize(37,37)
     f.item.pic:SetPoint("LEFT",1,0)
     f.item.title=text(f.item,42,3,194)
-    f.item.title:SetHeight(15)
+    f.item.title:SetHeight(18)
     f.item.info=text(f.item,42,20,196)
-    f.item.info:SetHeight(15)
+    f.item.info:SetHeight(18)
     f.cost=button(f,265,3,109,37,"",function(self)
         S.nextPrice(self.entry)
         S.refresh()
     end)
     f.cost.hint=L("Cycle vendor price")
-    f.points=text(f,378,13,65)
+    f.status=strip(f.cost,0,1,3,35,1,1,1)
+    f.points=text(f,378,9,65)
+    f.meter=meter(f,382,28,58)
     f.points:SetJustifyH("CENTER")
     f.remove=button(f,446,8,24,24,"x",function(self)
         table.remove(S.db.list,self.index)
         redraw()
     end)
+    for _,child in ipairs({f.item,f.cost,f.up,f.down,f.remove}) do hoverTarget(child,f) end
     return f
 end
 
@@ -261,10 +432,13 @@ local function ledger()
     for j,key in ipairs({"Cart","Owned","Net balance"}) do
         text(panel,10,y+65+22*j,73,10):SetText(L(key))
     end
+    strip(panel,6,y-2,478,21,.14,.14,.17)
+    strip(panel,6,y+122,478,1,.34,.34,.38)
     panel.money={}
     panel.walletButtons={}
     for i,m in ipairs(marks) do
         local x=80+(i-1)*50
+        strip(panel,x-2,y+22,1,126,.23,.23,.27)
         local f=button(panel,x,y+22,48,38,"",function()
             S.toggleWalletFilter(m[1])
             panel.page=1
@@ -280,7 +454,7 @@ local function ledger()
         local label=text(panel,x,y+63,48,10)
         label:SetJustifyH("CENTER")
         label:SetText(m[2]:gsub("ASC ","ASC"))
-        local cells={}
+        local cells={tint=strip(panel,x,y+124,48,21,0,0,0,0)}
         for j=1,3 do
             cells[j]=text(panel,x,y+65+22*j,48)
             cells[j]:SetJustifyH("CENTER")
@@ -290,9 +464,18 @@ local function ledger()
 end
 
 function S.refresh()
-    if not panel or not panel:IsShown() or not S.db then return end
-    local rows,totals=S.summary()
+    if not panel or not panel:IsShown() or not S.db or options().enabled==false then return end
+    local rows,totals,current=S.summary()
     local counts=S.wallet()
+    local epOnly=options().metric=="ep"
+    local unit
+    for _,r in ipairs(rows) do
+        S.preview(r,epOnly)
+        r.scale=r.value and r.value/(r.unit=="EHP" and 10 or 1)
+        if not unit then unit=r.unit elseif unit~=r.unit then unit="mixed" end
+    end
+    unit=unit or (epOnly and "EP" or S.unitFor(S.profile))
+    panel.valueTitle:SetText(unit=="mixed" and "+/-" or unit)
     local missing,spent={},{}
     local active
     panel.rows=rows
@@ -305,7 +488,7 @@ function S.refresh()
         end
     end
     active=active or (#rows>0 and 1)
-    local count=8
+    local count=options().compare==false and 10 or 8
     local pages=math.max(1,math.ceil(#rows/count))
     if active and panel.findActive then panel.page=math.ceil(active/count) end
     panel.findActive=false
@@ -332,12 +515,15 @@ function S.refresh()
             f.pos:SetText(S.optimize and tostring(idx) or "")
             f.item.item,f.item.entry=x.id,x
             f.item.hint=L(r.source).."  "..(r.ref and S.name(r.ref) or "")
+            if r.basis then f.item.hint=f.item.hint.."\n~"..r.unit.." · "..r.basis.."\n"..L(r.unit=="EHP" and "Physical EHP vs level 83" or "Single-action estimate, not a full fight") end
             picture(f.item.pic,x.id)
             f.item.title:SetText("|cffd4a0ff"..S.name(x.id).."|r")
             local badge=r.source=="Equipped" and "" or (" · "..L(r.source))
             f.item.info:SetText(gray..L(x.slot).." · "..x.phase..badge.."|r")
             if not S.onlySpec then f.item.info:SetText(gray..x.profile.." · "..x.slot.."|r") end
-            toggle(f.item,idx==active)
+            local selected=idx==active
+            f.item.fill:SetVertexColor(.12,selected and .23 or .12,selected and .32 or .16,1)
+            rowLight(f,false)
             f.cost.entry=x
             local label=price(S.price(x.id,false,x.currency))
             if r.have then label=green..L("Owned").."|r"
@@ -345,15 +531,26 @@ function S.refresh()
                 label=label.."\n"..(missing[idx]==0 and green.."OK" or red.."-"..missing[idx]).."|r"
             end
             f.cost:SetText(label)
+            local available=counts[x.currency]
+            if S.optimize and S.onlySpec and missing[idx] then available=r.cost-missing[idx] end
+            priceStatus(f,r,current,selected,available)
+            f.points:ClearAllPoints()
+            f.points:SetPoint("TOPLEFT",378,options().graph==false and -13 or -7)
             f.points:SetText(points(r))
+            if unit=="mixed" then
+                f.item.info:SetText(gray..x.profile.." · "..r.unit.."|r")
+            end
+            paintMeter(f.meter,r.scale)
             f.remove.index=r.index
         end
     end
-    for _,field in ipairs(panel.preview) do show(field,active) end
+    local compare=active and options().compare~=false
+    show(panel.preview,compare)
     show(panel.empty,not active)
-    if active then
-        S.active=rows[active].x
+    if active then S.active=rows[active].x end
+    if compare then
         updateComparison(rows[active])
+        paintMeter(panel.meter,rows[active].scale)
     end
     local unmatched={}
     for currency,total in pairs(totals) do unmatched[currency]=total end
@@ -363,6 +560,9 @@ function S.refresh()
         local cells=panel.money[i]
         cells[1]:SetText((m[3] or need>0) and tostring(need) or "—")
         cells[2]:SetText(owned and tostring(owned) or "—")
+        if not owned or owned==need then cells.tint:SetVertexColor(0,0,0,0)
+        elseif owned>need then cells.tint:SetVertexColor(.12,.74,.38,.16)
+        else cells.tint:SetVertexColor(.92,.24,.20,.2) end
         cells[3]:SetText(owned and (owned>=need and green or red)..string.format("%+d|r",owned-need) or "—")
         unmatched[m[1]]=nil
     end
@@ -391,8 +591,10 @@ local function openPanel()
     selectPage()
 end
 
+
 local function createPanel(parent)
     panel=frame(parent,608,0,490,700)
+    panel.fontScope="wishlistFont"
     panel:SetClampedToScreen(true)
     panel:SetFrameLevel(parent:GetFrameLevel()+16)
     panel:SetMovable(true)
@@ -406,6 +608,8 @@ local function createPanel(parent)
     panel:SetScript("OnShow",function() toggle(S.open,true) end)
     panel:SetScript("OnHide",function() toggle(S.open,false) end)
     panel.page=1
+    strip(panel,5,4,480,26,.14,.14,.17)
+    strip(panel,6,61,478,1,.23,.23,.27)
     panel.title=text(panel,10,9,180,12)
     panel.scope=button(panel,196,4,126,24,"",function()
         S.onlySpec=not S.onlySpec
@@ -423,12 +627,15 @@ local function createPanel(parent)
         S.refresh()
     end)
     panel.sort.hint=L("Toggle EP per mark. Manual order is preserved.")
-    text(panel,237,41,137):SetText(L("Estimate"))
-    text(panel,385,41,80):SetText("+/- EP")
+    panel.costTitle=text(panel,272,41,109)
+    panel.costTitle:SetJustifyH("CENTER")
+    panel.costTitle:SetText(L("COST"))
+    panel.valueTitle=text(panel,385,41,65)
+    panel.valueTitle:SetJustifyH("CENTER")
     panel.empty=text(panel,26,125,430)
     panel.empty:SetText(L("Select an item, then click the cart."))
     panel.lines={}
-    for i=1,8 do panel.lines[i]=line(panel,i) end
+    for i=1,10 do panel.lines[i]=line(panel,i) end
     local preview=frame(panel,7,414,476,116)
     preview.fill:SetVertexColor(.09,.11,.14,1)
     panel.compare=comparisonItem(preview,5)
@@ -438,9 +645,10 @@ local function createPanel(parent)
     vs:SetText(gold.."vs|r")
     panel.plus=text(preview,7,49,462,11)
     panel.minus=text(preview,7,69,462,11)
-    panel.note=text(preview,7,91,352,10)
+    panel.note=text(preview,7,91,273,10)
+    panel.meter=meter(preview,283,97,82)
     panel.change=text(preview,361,91,108,12)
-    panel.preview={panel.compare,panel.reference,vs,panel.change,panel.plus,panel.minus,panel.note}
+    panel.preview=preview
     for _,field in ipairs({panel.change,panel.plus,panel.minus,panel.note}) do field:SetHeight(18) end
     panel.change:SetJustifyH("RIGHT")
     ledger()
@@ -469,6 +677,7 @@ local function confirm(action)
 end
 
 local function ask(slot,id,pin)
+    if options().enabled==false then return end
     local status=S.add(slot,id)
     if status=="conflict" then
         local p={slot=slot,id=id,pin=pin,context=S.context,choices={},index=1}
@@ -522,10 +731,10 @@ local function populate(f)
         if S.matches(id,q) then list[#list+1]=id end
     end
     local stat=S.sort
-    if stat and S.stats then
+    if stat then
         table.sort(list,function(a,b)
-            local va=S.stats[a] and S.stats[a][stat] or 0
-            local vb=S.stats[b] and S.stats[b][stat] or 0
+            local va=(S.previewStats(a) or {})[stat] or 0
+            local vb=(S.previewStats(b) or {})[stat] or 0
             if va~=vb then return va>vb end
             return a<b
         end)
@@ -542,8 +751,9 @@ local function populate(f)
             picture(lineUI.pic,id)
             lineUI.name:SetText("|cffd6a5ff"..S.name(id).."|r")
             lineUI.level:SetText(gray..(x and x[4] or "").."|r")
-            lineUI.stat:SetText(stat and green..((S.stats[id] or {})[stat] or 0).." "..S.fields[stat]:upper().."|r" or "")
+            lineUI.stat:SetText(stat and green..((S.previewStats(id) or {})[stat] or 0).." "..S.fields[stat]:upper().."|r" or "")
             lineUI.title.item,lineUI.buy.item=id,id
+            show(lineUI.buy,options().enabled~=false)
             lineUI.title.slot,lineUI.buy.slot=s.slot_name,s.slot_name
             local cost=S.price(id,true)
             lineUI.fallback:SetText(setPrice(lineUI,cost,424,-7,68,18) and "" or price(cost))
@@ -599,19 +809,23 @@ local function createCatalog(parent)
         row.pic:SetSize(30,30)
         row.pic:SetPoint("LEFT",3,0)
         row.name=text(row.title,41,9,239)
-        row.name:SetHeight(16)
+        row.name:SetHeight(19)
         row.level=text(row.title,288,10,40)
         row.stat=text(row.title,329,10,86)
         row.fallback=text(row,416,10,82)
         row.buy=button(row,504,1,39,32,"",purchase)
         glyph(row.buy,1,25,"CENTER",0,0)
         row.buy.pin=true
+        highlight(row)
+        hoverTarget(row.title,row)
+        hoverTarget(row.buy,row)
         f.lines[i]=row
     end
     return f
 end
 
 function S.resetRow(row)
+    rowLight(row,false)
     if row.priceIcon then row.priceIcon:Hide();row.priceHit:Hide();row.priceAmount:Hide() end
     if row.shopBuy then row.shopBuy:Hide() end
     if row.shopList then row.shopList:Hide() end
@@ -620,10 +834,17 @@ end
 
 function S.renderRow(row,slot,selected)
     local name=S.slotName(slot.slot_name)
-    if selected then
+    highlight(row)
+    for i=1,row._iconBtnIndex or 0 do
+        local btn=row._iconButtons[i]
+        hoverTarget(btn,row)
+        if btn.priceHit then btn.priceHit.shopRow=row end
+    end
+    if selected and options().enabled~=false then
         if not row.shopBuy then
             row.shopBuy=button(row,0,0,46,36,"",purchase)
             glyph(row.shopBuy,1,30,"CENTER",0,0)
+            hoverTarget(row.shopBuy,row)
         end
         local b=row.shopBuy
         b:ClearAllPoints()
@@ -642,6 +863,7 @@ function S.renderRow(row,slot,selected)
             redraw()
         end)
         glyph(row.shopList,3,22,"CENTER",0,0)
+        hoverTarget(row.shopList,row)
         row.shopList.hint=L("All offers")
     end
     local list=row.shopList
@@ -672,7 +894,11 @@ end
 
 function S.decorate(b,slot,id,selected,bis)
     if not b.shopBadge then
-        b.shopBadge=glyph(b,1,20,"BOTTOMRIGHT",1,-1)
+        local path="Interface\\AddOns\\Bistooltip\\ShoppingBadges"
+        b.shopBadge=b:CreateTexture(nil,"OVERLAY",nil,6)
+        b.shopBadge:SetTexture(path)
+        b.shopBadge:SetPoint("BOTTOMRIGHT",2,-2)
+        b.shopBadge:Hide()
         b.shopPin=text(b,0,0,16)
         b.shopPin:SetText(gold.."*|r")
         b.upgrade=glyph(b,2,18,"TOPLEFT",0,0)
@@ -684,10 +910,7 @@ function S.decorate(b,slot,id,selected,bis)
     local owned=D.GetOwnedRow(id)
     show(b.upgrade,owned and owned.upgraded)
     local cost=S.price(id,true)
-    show(b.shopBadge,S.price(id))
-    local added=S.find(S.slotName(slot.slot_name),id)
-    local n=added and 3 or 0
-    b.shopBadge:SetTexCoord(n/4+.004,(n+1)/4-.004,.015,.985)
+    badge(b,id,slot)
     show(b.shopPin,slot.vendor and S.db.pin[S.key..slot.slot_name]==id)
     if slot.vendor and S.swap and S.swap.slot==slot.slot_name and S.swap.id==id then
         b._selGlow:SetVertexColor(1,.24,.1,1)
@@ -696,7 +919,7 @@ function S.decorate(b,slot,id,selected,bis)
     local grid=State.Get("vendorFilterMode") and not bis
     show(b.indicator,grid and selected==id)
     if grid and cost then
-        setPrice(b,cost,-2,-42,44,18)
+        setPrice(b,cost,-2,-42,44,cost.amount>=1000 and 16 or 18)
     elseif grid then
         b._tex:SetVertexColor(.36,.36,.36,1)
     end
@@ -706,6 +929,7 @@ function S.click(mouse,slot,index,id)
     if IsShiftKeyDown() or IsControlKeyDown() then return false end
     local name=S.slotName(slot.slot_name)
     if mouse=="RightButton" then
+        if options().enabled==false or options().compare==false then return false end
         if not State.Get("vendorFilterMode") and not (panel and panel:IsShown()) then return false end
         local k=S.profile.."/"..name
         if S.db.refs[k]==id then S.db.refs[k]=nil else S.db.refs[k]=id end
@@ -745,6 +969,7 @@ function S.attach(parent,draw)
     open:SetFrameLevel(parent:GetFrameLevel()+10)
     open.hint=L("Wishlist")
     S.open=open
+    show(open,options().enabled~=false)
     bar=frame(parent,0,0,584,32)
     bar:ClearAllPoints()
     bar:SetPoint("BOTTOMLEFT",parent,"BOTTOMLEFT",8,34)
@@ -781,6 +1006,7 @@ function S.layout(bottom,scroll)
     show(bar,on)
     toggle(bar.best,S.top)
     for _,b in ipairs(bar.filters) do toggle(b,S.filters[b.currency]) end
+    show(S.open,options().enabled~=false)
     S.open:SetText("       "..#S.db.list)
     toggle(S.open,panel:IsShown())
     if bottom._vendor and bottom._vendor._isActive~=on then bottom._vendor:SetActive(on) end
@@ -788,8 +1014,19 @@ function S.layout(bottom,scroll)
     S.refresh()
 end
 
+function S.settingsChanged()
+    for label,base in pairs(fonts) do applyFont(label,base) end
+    if not panel then return end
+    if options().enabled==false then
+        panel:Hide()
+        dialog:Hide()
+    end
+    show(S.open,options().enabled~=false)
+    if S.db then redraw() end
+end
+
 function S.onInventory()
-    S.rememberGear()
+    if options().enabled~=false then S.rememberGear() end
     if panel and panel:GetParent():IsVisible() then
         if State.Get("vendorFilterMode") then redraw() else S.refresh() end
     end

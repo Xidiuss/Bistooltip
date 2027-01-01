@@ -679,6 +679,60 @@ end
 -- Initialize Configuration
 -- ============================================================
 
+-- Account-wide appearance. The wishlist itself stays on the character.
+local function shoppingOptions()
+    local function settings()
+        local global=BistooltipAddon.db.global
+        global.shoppingUI=global.shoppingUI or {}
+        return global.shoppingUI
+    end
+    local function changed()
+        local shop=BistooltipData and BistooltipData.Shopping
+        if shop and shop.settingsChanged then shop.settingsChanged() end
+    end
+    local function off() return settings().enabled==false end
+    local function noBadge() return off() or settings().marker=="off" end
+    local function opt(key,kind,title,order,default,disabled)
+        return {
+            name=L(title), type=kind, order=order, disabled=disabled,
+            get=function()
+                local value=settings()[key]
+                if value==nil then return default end
+                return value
+            end,
+            set=function(_,value) settings()[key]=value; changed() end,
+        }
+    end
+    local args={
+        enabled=opt("enabled","toggle","Enable wishlist",1,true),
+        compare=opt("compare","toggle","Show comparison",2,true,off),
+        graph=opt("graph","toggle","Show value bar",3,true,off),
+        metric=opt("metric","select","Comparison unit",3.1,"role",off),
+        mainFont=opt("mainFont","range","Main font (px)",8,0),
+        wishlistFont=opt("wishlistFont","range","Wishlist font (px)",9,0,off),
+        marker=opt("marker","select","Item marker",4,"cart",off),
+        size=opt("size","range","Marker size",5,16,noBadge),
+        outline=opt("outline","select","Marker outline",6,3,noBadge),
+        color={
+            name=L("Marker color"),type="color",order=7,disabled=noBadge,
+            get=function()
+                local c=settings().color
+                if c then return c[1],c[2],c[3] end
+                return 1,.86,.37
+            end,
+            set=function(_,r,g,b) settings().color={r,g,b}; changed() end,
+        },
+    }
+    args.metric.values={role=L("By role").." (DPS / HPS / EHP)",ep="EP"}
+    for _,key in ipairs({"mainFont","wishlistFont"}) do
+        args[key].min,args[key].max,args[key].step=0,5,1
+    end
+    args.marker.values={cart=L("Cart"),dot=L("Dot"),off=L("Hidden")}
+    args.size.min,args.size.max,args.size.step=10,24,1
+    args.outline.values={[0]=L("None"),[1]=L("Thin"),[2]=L("Medium"),[3]=L("Strong")}
+    return {type="group",inline=true,order=15,name=L("Wishlist"),args=args}
+end
+
 function BistooltipAddon:initConfig()
     -- Initialize database
     self.db = LibStub("AceDB-3.0"):New("BisTooltipDB", db_defaults, "Default")
@@ -700,6 +754,8 @@ function BistooltipAddon:initConfig()
             if type(option.desc) == "string" then option.desc = L(option.desc) end
         end
     end
+
+    configTable.args.shopping=shoppingOptions()
 
     -- Run migrations
     MigrateAddonDB()
