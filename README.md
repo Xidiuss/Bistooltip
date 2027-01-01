@@ -49,6 +49,8 @@ The overlay adds data only. Core owns tooltips, MAIN/BIS/VENDOR views, filtering
 
 ## Shopping and role estimates
 
+![Frostmourne currency filters, Vendor BIS, physical EHP and the wishlist budget](https://raw.githubusercontent.com/Xidiuss/Bistooltip/core-v3.1.0/.github/assets/readme/core-wishlist.png)
+
 Select **VENDOR** in Core to filter offers by currency, or **Vendor BIS** to browse the top five purchases for each slot. Click **+** to find other offers by name or item ID. The cart opens a character wishlist. The currency icons in its budget filter only that list.
 
 Core can show estimated DPS, HPS or physical EHP changes and offers EP as an alternative. This plugin supplies static scores for 33 profiles and weapon data for 946 items. Holy Priest scoring assumes full Spiritual Guidance and Unbroken Faith on Frostmourne, using 1.17 EP per Spirit. Other profiles retain their previous weights. The estimates do not model an entire fight or all modified talents.
