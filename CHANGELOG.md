@@ -2,6 +2,8 @@
 
 ## 1.1.0 — 2027-01-01
 
+- Added weapon data for role previews and adjusted Holy Priest Spirit estimates for Frostmourne talents.
+- Retained the original Titans, Necropolis and Crest icons alongside the other five currency symbols.
 - Added Frostmourne shopping data for Core 3.1.0, including 674 equipment offers, eight currency icons and estimates for 33 specializations.
 - Updated 68 Echo of the Titans offers and added 45 Echo of the Necropolis offers. Three trinkets retain an alternative Ascended Crest price.
 - Mapped 1,780 verified raid upgrades to 356 base items for ownership checks. Upgrades do not occupy separate ranking slots.

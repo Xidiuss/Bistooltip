@@ -6,4 +6,5 @@
 ## Dependencies: Bistooltip
 main.lua
 ShoppingData.lua
+WeaponData.lua
 RaidUpgrades.lua

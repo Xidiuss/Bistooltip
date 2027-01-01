@@ -15,8 +15,8 @@ This overlay is **not** a selectable ranking database. Continue to choose **WoWS
 
 ## Quick Start
 
-1. Install BiSTooltip Core 3.1.0 from the `main` branch.
-2. Download this plugin from `Bistooltip_Whitemane_Frostmourne`.
+1. Install [BiSTooltip Core 3.1.0](https://github.com/Xidiuss/Bistooltip/releases/download/core-v3.1.0/BiSTooltip-Core-3.1.0.zip).
+2. Download [Whitemane Frostmourne 1.1.0](https://github.com/Xidiuss/Bistooltip/releases/download/whitemane-frostmourne-v1.1.0/BiSTooltip-Whitemane-Frostmourne-1.1.0.zip).
 3. Place both addon folders directly under `World of Warcraft/Interface/AddOns/`.
 4. Enable **Bis-Tooltip** and **Bistooltip — Whitemane: Frostmourne** at character selection.
 5. Confirm that chat shows `Whitemane Frostmourne loaded`, then enter `/bis` and use Core normally.
@@ -46,6 +46,12 @@ Do not place the plugin inside the Core folder. Enable only the server overlay t
 Legendary insertions include server items such as Embersoul (`128858`), Atiesh (`130023`), Armata Strigoi (`130031`), Doomhammer (`131004`), and Stormcoil (`150005`). Existing ranked alternatives shift down within the slot's capacity.
 
 The overlay adds data only. Core owns tooltips, MAIN/BIS/VENDOR views, filtering, export, cache handling, personal priorities, and database selection.
+
+## Shopping and role estimates
+
+Select **VENDOR** in Core to filter offers by currency, or **Vendor BIS** to browse the top five purchases for each slot. Click **+** to find other offers by name or item ID. The cart opens a character wishlist. The currency icons in its budget filter only that list.
+
+Core can show estimated DPS, HPS or physical EHP changes and offers EP as an alternative. This plugin supplies static scores for 33 profiles and weapon data for 946 items. Holy Priest scoring assumes full Spiritual Guidance and Unbroken Faith on Frostmourne, using 1.17 EP per Spirit. Other profiles retain their previous weights. The estimates do not model an entire fight or all modified talents.
 
 ## Verification
 
