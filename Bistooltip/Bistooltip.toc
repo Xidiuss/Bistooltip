@@ -2,7 +2,7 @@
 ## Title: Bis-Tooltip
 ## Notes: Shows Best-in-Slot information in tooltips and provides a BIS checklist UI
 ## Author: Silver [DisruptionAuras], refactored by Divian
-## Version: 3.0.1
+## Version: 3.1.0
 ## SavedVariables: BisTooltipDB
 ## OptionalDeps: DataStore, DataStore_Inventory, ElvUI, Tukui
 
@@ -30,7 +30,6 @@ Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
 # NOTE: EmblemData.lua is retained only as an offline migration input.
 # Other offline inputs live in Private/Legacy/data, outside the addon package.
 # ============================================================
-GemData.lua
 Bistooltip_classes.lua
 Bistooltip_WoWSimsBP_final.lua
 Bistooltip_wh_bislists.lua
@@ -55,11 +54,13 @@ PluginAPI.lua
 
 # Layer 1: Utilities (no dependencies)
 Utils.lua
+GemData.lua
 util\reset.lua
 util\debounce.lua
 
 # Layer 2: Configuration Constants
 Constants.lua
+Locale.lua
 
 # Layer 2.5: Current player context (depends on Utils, Constants)
 PlayerContext.lua
@@ -69,6 +70,9 @@ DataProvider.lua
 
 # Layer 4: State Management (depends on Utils)
 StateManager.lua
+Shopping.lua
+SocketData.lua
+ShoppingUI.lua
 
 # Layer 5: Object Pools (depends on Constants)
 ObjectPool.lua

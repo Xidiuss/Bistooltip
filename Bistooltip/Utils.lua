@@ -172,6 +172,10 @@ end
 function BistooltipUtils.SmartTrunc(s, limit)
     if not s then return "" end
     if string.len(s) > limit then
+        -- Keep the byte budget without splitting a UTF-8 character.
+        while limit > 0 and s:byte(limit + 1) >= 128 and s:byte(limit + 1) < 192 do
+            limit = limit - 1
+        end
         return string.sub(s, 1, limit) .. ".."
     end
     return s

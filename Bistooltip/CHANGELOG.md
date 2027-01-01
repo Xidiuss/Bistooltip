@@ -1,5 +1,15 @@
 # BiSTooltip Changelog
 
+## 3.1.0 — 2027-01-01
+
+- Added a character wishlist, shared currency budget, alternative prices, duplicate-slot warnings and a separate purchase order for each specialization.
+- Added Vendor BIS with five choices per slot, searchable offers, pinned choices and a custom shopping order. The regular MAIN list keeps its original ranking.
+- Added side-by-side item links with icons, hover tooltips and signed EP differences when scoring data is available. The comparison shows its reference and separates stat gains from losses.
+- Added currency tooltips, larger mark icons, outlined cart indicators and a fixed action bar. Separated the backport credit and server plugin status in the footer.
+- Matched gem suggestions to the selected item's sockets and fixed localized gem detection, including Chinese clients.
+- Added automatic or manual UI language selection and native specialization icons in both options groups.
+- Added conflict detection for compatible server plugins and support for recognizing confirmed raid upgrades as owned.
+
 ## 3.0.1 — 2026-12-02
 
 - Fixed item tooltip rankings to show only the phase selected with LOCK. Unlocking restores rankings from every phase.

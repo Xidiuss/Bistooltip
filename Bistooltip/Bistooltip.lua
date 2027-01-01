@@ -1,3 +1,4 @@
+local L = BistooltipConstants and BistooltipConstants.L or function(key) return key end
 -- ============================================================
 -- Bistooltip.lua - Tooltip enhancement for BIS item information
 -- ============================================================
@@ -85,7 +86,7 @@ end
 
 -- Compact SHIFT entry: Class (colored) + spec icon + [T#]
 local function FormatShiftEntry(e)
-    local classColored = ColorizeByClass(e.class, e.class)
+    local classColored = ColorizeByClass(e.class, L(e.class))
     local iconString = e.icon and string.format("|T%s:14|t", e.icon) or ""
 
     -- Build phase range like [PR-RS] or [T8-T9]
@@ -248,7 +249,7 @@ local function printSpecLine(tooltip, slot, class_name, spec_name)
     if icon then
         left_text = left_text .. "|T" .. icon .. ":14|t "
     end
-    left_text = left_text .. ColorizeByClass(class_name, spec_name)
+    left_text = left_text .. ColorizeByClass(class_name, L(spec_name))
     
     if slot_name == "Off hand" or slot_name == "Weapon" or slot_name == "Weapon 1h" or slot_name == "Weapon 2h" then
         left_text = left_text .. " (" .. slot_name .. ")"
@@ -257,7 +258,7 @@ local function printSpecLine(tooltip, slot, class_name, spec_name)
 end
 
 local function printClassName(tooltip, class_name)
-    tooltip:AddLine(ColorizeByClass(class_name, class_name))
+    tooltip:AddLine(ColorizeByClass(class_name, L(class_name)))
 end
 
 -- Search function for BIS lists
@@ -559,7 +560,7 @@ local function OnGameTooltipSetItem(tooltip)
             local icon = Utils.GetSpecIcon(pClass, pSpec)
             
             -- Build spec text with optional highlighting
-            local specText = ColorizeByClass(pClass, pClass) .. " - " .. ColorizeByClass(pClass, tostring(pSpec))
+            local specText = ColorizeByClass(pClass, L(pClass)) .. " - " .. ColorizeByClass(pClass, L(tostring(pSpec)))
             
             -- Check if player's spec is highlighted
             local isPlayerSpecHighlighted = specHighlighted(pClass, pSpec)
@@ -822,14 +823,14 @@ local function OnGameTooltipSetItem(tooltip)
         local b = classes[i]
         -- Only show class name if not filtered
         if not hideClassNames then
-            tooltip:AddLine(ColorizeByClass(b.class, b.class))
+            tooltip:AddLine(ColorizeByClass(b.class, L(b.class)))
         end
         for j = 1, #b.entries do
             local e = b.entries[j]
             local iconString = e.icon and string.format("|T%s:14|t ", e.icon) or ""
             -- If class names hidden, no indent; otherwise indent
             local indent = hideClassNames and "" or "   "
-            local specText = ColorizeByClass(b.class, e.spec)
+            local specText = ColorizeByClass(b.class, L(e.spec))
             -- Highlight spec with special formatting if it's highlighted
             if e.isHighlighted then
                 specText = "|cff00ff00>>|r " .. specText .. " |cff00ff00<<|r"
@@ -845,7 +846,7 @@ local function OnGameTooltipSetItem(tooltip)
 
         if sourceLines and #sourceLines > 0 then
             tooltip:AddLine(" ", 1, 1, 0)
-            tooltip:AddLine("|cFFFFFFFFSource:|r", 1, 1, 1)
+            tooltip:AddLine("|cFFFFFFFF" .. L("Source") .. ":|r", 1, 1, 1)
             for _, line in ipairs(sourceLines) do
                 tooltip:AddLine("  " .. line, 1, 1, 1)
             end

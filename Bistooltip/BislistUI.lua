@@ -1,3 +1,4 @@
+local L = BistooltipConstants and BistooltipConstants.L or function(key) return key end
 -- ============================================================
 -- BislistUI.lua - Main BiS List Window UI (Refactored)
 -- Uses Object Pooling, Custom Layout, Clean Architecture
@@ -12,6 +13,7 @@ local Constants = BistooltipConstants
 local Pools = BistooltipPools
 local UI = BistooltipUI
 local Data = BistooltipData
+local Shop = Data.Shopping
 local State = BistooltipState
 
 -- ============================================================
@@ -453,6 +455,7 @@ local function ResetRowVisuals(row)
     -- Note: OnClick only exists on Button frames, not Frame - skip for safety
 
     -- Hide all stored children (textures, fontstrings, buttons)
+    if Shop then Shop.resetRow(row) end
     if row._bg then row._bg:Hide() end
     if row._border then row._border:Hide() end
     if row._slotIcon then row._slotIcon:Hide() end
@@ -887,9 +890,9 @@ local function ColorizeClassOption(className)
     local file = Utils.CLASSNAME_TO_FILE[className]
     local c = file and _G.RAID_CLASS_COLORS and _G.RAID_CLASS_COLORS[file]
     if c and c.r then
-        return string.format("|cff%02x%02x%02x%s|r", c.r * 255, c.g * 255, c.b * 255, className)
+        return string.format("|cff%02x%02x%02x%s|r", c.r * 255, c.g * 255, c.b * 255, L(className))
     end
-    return className
+    return L(className)
 end
 
 -- ============================================================
@@ -1065,8 +1068,7 @@ local function GetSlotEnchantInfo(slot)
             end
         elseif enh and enh.type == "item" and enh.id then
             local name, _, _, _, _, class, _, _, _, texture = GetItemInfo(enh.id)
-            local ITEM_CLASS_GEM = _G.ITEM_CLASS_GEM or "Gem"
-            if name and class ~= ITEM_CLASS_GEM then
+            if name and not Utils.IsGem(enh.id, class) then
                 return StripEnchantPrefix(name), texture, enh.id, "item"
             end
         end
@@ -1079,17 +1081,15 @@ end
 local function CollectGemIdsFromSlot(slot)
     local out = {}
     if not slot or not slot.enhs then return out end
-    
-    local ITEM_CLASS_GEM = _G.ITEM_CLASS_GEM or "Gem"
-    
+
     for _, e in ipairs(slot.enhs) do
         if e and e.type == "item" and e.id and e.id > 0 then
             local name, _, _, _, _, class = GetItemInfo(e.id)
             if not name then
-                -- Item not cached, queue for preload and add anyway
+                -- Item not cached, queue for preload
                 QueuePreload(e.id)
-                table.insert(out, e.id)
-            elseif class == ITEM_CLASS_GEM then
+            end
+            if Utils.IsGem(e.id, class) then
                 table.insert(out, e.id)
             end
         end
@@ -1180,14 +1180,6 @@ local function CreateEnchantIcon(slot)
     return group
 end
 
--- Helper: Get gem stat string from GemData
-local function GetGemStatString(gemName)
-    if not gemName or not Bistooltip_gem_stats then return nil end
-    local lowerName = string.lower(gemName)
-    return Bistooltip_gem_stats[lowerName]
-end
-
--- Create gem icons for normal mode (separate column)
 local function CreateGemIcons(slot)
     local showDetailed = BistooltipAddon.db and BistooltipAddon.db.char and BistooltipAddon.db.char.gem_detailed
 
@@ -1256,7 +1248,7 @@ local function CreateGemIcons(slot)
                 gemContainer:AddChild(gemIcon)
 
                 -- Stat text below gem
-                local statStr = GetGemStatString(name)
+                local statStr = Bistooltip_GetGemStatsByItemId(gemId)
                 if statStr then
                     local statLabel = AceGUI:Create("Label")
                     statLabel:SetText("|cff88ff88" .. statStr .. "|r")
@@ -1368,7 +1360,7 @@ local function CreateBossItemInfoFrame(slot)
         local color = P.currency or Constants.COLORS.ASCENSION or "00ffcc"
         bossText = "|cff" .. color .. (emblemInfo.currency or "Emblem") .. " x" .. (emblemInfo.cost or "?") .. "|r"
     else
-        bossText = "|cff666666Unknown Source|r"
+        bossText = "|cff666666" .. L("Unknown Source") .. "|r"
     end
     bossLbl:SetText(bossText)
     group:AddChild(bossLbl)
@@ -1534,7 +1526,7 @@ local function DrawGemPlanRow(gemIds, parent)
         -- Gem stat text (from GemData)
         local statToken = nil
         if _G.Bistooltip_GetGemStats and name then
-            statToken = _G.Bistooltip_GetGemStats(name)
+            statToken = Bistooltip_GetGemStatsByItemId(id)
         end
         
         if statToken and statToken ~= "" then
@@ -1748,7 +1740,7 @@ local CUSTOM_ICON_SPACING = 4
 -- BIS mode:  Col1: SLOT | Col2: BIS | Col3: SOURCE | Col4: COST | Col5: ILVL | Col6: DROP%
 -- (No gems in BIS mode as per user request)
 local function GetColumnPositions()
-    local bisChecklistMode = State.Get("bisChecklistMode")
+    local bisChecklistMode = State.Get("bisChecklistMode") and not (Shop and Shop.top)
     local customizeMode = State.Get("customizeMode")
 
     if bisChecklistMode then
@@ -1893,7 +1885,7 @@ local function UpdateProgressBar(collected, total)
     local barWidth = (progressBarFrame._fixedWidth or ((Constants.UI.MAIN_FRAME_WIDTH or 600) - 8)) - 2
     local width = barWidth * pct
     progressBarFrame._fill:SetWidth(math.max(width, 1))
-    progressBarFrame._progressText = string.format("Progress: %d/%d (%.0f%%)", collected, total, pct * 100)
+    progressBarFrame._progressText = string.format(L("Progress") .. ": %d/%d (%.0f%%)", collected, total, pct * 100)
     RefreshPreloadStatus()
 end
 
@@ -1973,11 +1965,13 @@ local function CreateCustomHeader(yOffset)
     end
 
     local columns = GetColumnPositions()
-    local bisChecklistMode = State.Get("bisChecklistMode")
+    local bisChecklistMode = State.Get("bisChecklistMode") and not (Shop and Shop.top)
     local customizeMode = State.Get("customizeMode")
 
     local headers
-    if bisChecklistMode then
+    if Shop and Shop.top then
+        headers = {"SEARCH", "E", "Gems", "TOP1", "TOP2", "TOP3", "TOP4", "TOP5", ""}
+    elseif bisChecklistMode then
         -- BIS mode headers: SLOT | E | GEMS | BIS | SOURCE | MODE | COST | iLvl
         -- Same enchant/gems columns as MAIN mode
         if columns[5].type == "source" then
@@ -2005,7 +1999,7 @@ local function CreateCustomHeader(yOffset)
         -- Placeholder text with consistent dim color
         local placeholder = searchFrame:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
         placeholder:SetPoint("LEFT", 6, 0)
-        placeholder:SetText("Search...")
+        placeholder:SetText(L("Search..."))
         ApplyTextColor(placeholder, STYLE.COLORS.TEXT_DIM)
         searchFrame._placeholder = placeholder
 
@@ -2105,7 +2099,7 @@ local function CreateCustomHeader(yOffset)
                 label:SetWidth(col.width)
                 label:SetJustifyH("CENTER")
                 -- Use STYLE colors for consistent look
-                label:SetText(text)
+                label:SetText(L(text))
                 ApplyTextColor(label, STYLE.COLORS.TEXT_DIM)
                 label:Show()
                 labelIdx = labelIdx + 1
@@ -2125,9 +2119,17 @@ local DETAIL_ROW_HEIGHT = 24  -- Height for enchant/gem detail rows
 
 -- Create a single slot row using custom frames
 local function CreateCustomSlotRow(slot, yOffset, rowIndex)
-    local bisChecklistMode = State.Get("bisChecklistMode")
+    local bisChecklistMode = State.Get("bisChecklistMode") and not (Shop and Shop.top)
     local customizeMode = State.Get("customizeMode")
 
+    local selected, enhancements = nil, slot.enhs
+    if Shop and Shop.db then
+        if State.Get("vendorFilterMode") or bisChecklistMode then selected=Shop.selected(slot) end
+        local first=slot[1] and Data.GetDisplayItemID(slot[1],State.Get("isHorde"))
+        if slot.vendor then first=slot[1] end
+        enhancements=Shop.enhancements(slot,selected or first)
+    end
+    local enhView={enhs=enhancements}
     -- Check if detail rows are needed (BIS mode only)
     local showEnchantDetail = false
     local showGemDetail = false
@@ -2140,17 +2142,18 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
         showGemDetail = BistooltipAddon.db and BistooltipAddon.db.char and BistooltipAddon.db.char.gem_detailed
 
         -- Check if slot has enchant
-        local enchName, enchIcon = GetSlotEnchantInfo(slot)
+        local enchName = GetSlotEnchantInfo(enhView)
         hasEnchant = enchName ~= nil
 
         -- Check if slot has gems
-        gemIds = CollectGemIdsFromSlot(slot)
+        gemIds = CollectGemIdsFromSlot(enhView)
         hasGems = #gemIds > 0
     end
 
     -- Calculate total row height
     local baseHeight = bisChecklistMode and CUSTOM_ROW_HEIGHT_BIS or CUSTOM_ROW_HEIGHT
     local rowHeight = baseHeight
+    if not bisChecklistMode and State.Get("vendorFilterMode") then rowHeight=rowHeight+20 end
     if showEnchantDetail and hasEnchant then
         rowHeight = rowHeight + DETAIL_ROW_HEIGHT
     end
@@ -2281,6 +2284,8 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
         btn:Show()
         btn._tex:Show()
         btn._tex:SetTexture(nil)
+        btn._tex:SetVertexColor(1,1,1,1)
+        if Shop then Shop.resetIcon(btn) end
 
         -- Hide all overlays by default
         btn._glow:Hide()
@@ -2311,20 +2316,29 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
             row._slotLabel:SetPoint("LEFT", row, "LEFT", col.x, mainRowYOffset)
             row._slotLabel:SetWidth(col.width)
             row._slotLabel:SetJustifyH("LEFT")
-            row._slotLabel:SetText("|cffffd700" .. slotName .. "|r")
+            local label="|cffffd700" .. L(slotName) .. "|r"
+            if slot.vendor and selected then
+                local k=Shop.key..slotName
+                if selected==Shop.db.pin[k] then
+                    label=label.."\n|cff50dbc0"..L("Your choice").."|r"
+                elseif slot.vendorRanks and slot.vendorRanks[selected] then
+                    local rank=slot.baseRanks[selected]
+                    local left=rank and ("BIS"..rank.." | ") or ""
+                    label=label.."\n|cff50dbc0["..left..slot.vendorRanks[selected].."]|r"
+                end
+            end
+            row._slotLabel:SetText(label)
             row._slotLabel:Show()
 
         elseif col.type == "enchant" then
             -- Enchant icon in main row (skip if enchant_detailed is enabled - will show in detail row)
             if not (showEnchantDetail and hasEnchant) then
-                if slot.enhs then
-                    for _, enh in ipairs(slot.enhs) do
+                if enhancements then
+                    for _, enh in ipairs(enhancements) do
                         if enh and enh.type ~= "none" and enh.id and enh.id > 0 then
                             if enh.type == "item" then
                                 local name, _, _, _, _, class, _, _, _, texture = GetItemInfo(enh.id)
-                                if class == "Gem" then
-                                    -- Skip gems
-                                elseif texture then
+                                if texture and not Utils.IsGem(enh.id, class) then
                                     local enchFrame = GetRowIconButton()
                                     enchFrame:SetSize(20, 20)
                                     enchFrame:SetPoint("LEFT", row, "LEFT", col.x, mainRowYOffset)
@@ -2397,15 +2411,26 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
         elseif col.type == "gems" then
             -- Gem icons in main row (skip if gem_detailed is enabled - will show in detail row)
             if not (showGemDetail and hasGems) then
-                if slot.enhs then
+                if enhancements then
                     local gemX = 0
                     local gemCount = 0
-                    for _, enh in ipairs(slot.enhs) do
-                        if enh and enh.type == "item" and enh.id and enh.id > 0 then
-                            local name, link, _, _, _, class, subclass, _, _, texture = GetItemInfo(enh.id)
-                            local isGem = (class == "Gem") or (subclass and subclass:find("Gem"))
+                    for _, enh in ipairs(enhancements) do
+                        if enh and enh.type=="socket" then
+                            local socket=GetRowIconButton()
+                            socket:SetSize(18,18)
+                            socket:SetPoint("LEFT",row,"LEFT",col.x+gemX,mainRowYOffset)
+                            local color=enh.color=="r" and "Red" or enh.color=="y" and "Yellow" or "Blue"
+                            socket._tex:SetTexture("Interface\\ItemSocketingFrame\\UI-EmptySocket-"..color)
+                            gemX=gemX+19
+                        elseif enh and enh.type == "item" and enh.id and enh.id > 0 then
+                            local _, _, _, _, _, class, _, _, _, texture = GetItemInfo(enh.id)
+                            local isGem = Utils.IsGem(enh.id, class)
 
-                            if isGem and texture then
+                            if isGem then
+                                if not texture then
+                                    QueuePreload(enh.id)
+                                    texture = (GetItemIcon and GetItemIcon(enh.id)) or "Interface\\Icons\\INV_Misc_QuestionMark"
+                                end
                                 local gemFrame = GetRowIconButton()
                                 gemFrame:SetSize(18, 18)
                                 gemFrame:SetPoint("LEFT", row, "LEFT", col.x + gemX, mainRowYOffset)
@@ -2476,7 +2501,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
                 if bossName then
                     bossText:SetText("|cffaa4444" .. Utils.SmartTrunc(bossName, 22) .. "|r")
                 else
-                    bossText:SetText("|cff664444Unknown Source|r")
+                    bossText:SetText("|cff664444" .. L("Unknown Source") .. "|r")
                 end
             else
                 bossText:SetText("")
@@ -2499,7 +2524,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
                 if name then
                     itemText:SetText("|cffff8040" .. Utils.SmartTrunc(name, 22) .. "|r")
                 else
-                    itemText:SetText("|cff888888Loading...|r")
+                    itemText:SetText("|cff888888" .. L("Loading...") .. "|r")
                 end
             else
                 itemText:SetText("")
@@ -2522,15 +2547,15 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
             planFrame._enchFrame:Hide()
             planFrame._enchLabel:Hide()
 
-            if slot.enhs then
-                for _, enh in ipairs(slot.enhs) do
+            if enhancements then
+                for _, enh in ipairs(enhancements) do
                     if enh and enh.type ~= "none" and enh.id and enh.id > 0 then
                         local isGem = false
                         local enchIcon, enchName, enchId, enchType
 
                         if enh.type == "item" then
                             local iName, _, _, _, _, iClass, _, _, _, iTex = GetItemInfo(enh.id)
-                            isGem = (iClass == "Gem")
+                            isGem = Utils.IsGem(enh.id, iClass)
                             if not isGem and iTex then
                                 enchIcon = iTex
                                 enchName = iName
@@ -2615,13 +2640,13 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
                 if planFrame._gemLabels[i] then planFrame._gemLabels[i]:Hide() end
             end
 
-            if slot.enhs then
+            if enhancements then
                 local gemX = 0
                 local gemCount = 0
-                for _, enh in ipairs(slot.enhs) do
+                for _, enh in ipairs(enhancements) do
                     if enh and enh.type == "item" and enh.id and enh.id > 0 then
                         local gName, _, _, _, _, gClass, _, _, _, gTex = GetItemInfo(enh.id)
-                        if gClass == "Gem" and gTex then
+                        if Utils.IsGem(enh.id, gClass) and gTex then
                             gemCount = gemCount + 1
 
                             -- Get or create gem button
@@ -2658,7 +2683,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
                             -- Gem stat text
                             local statText = ""
                             if gName and _G.Bistooltip_GetGemStats then
-                                statText = _G.Bistooltip_GetGemStats(gName) or ""
+                                statText = Bistooltip_GetGemStatsByItemId(capturedGemId) or ""
                             end
 
                             if statText ~= "" then
@@ -2684,7 +2709,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
         elseif col.type == "item" then
             local itemId = slot[itemIndex]
             if itemId and type(itemId) == "number" and itemId > 0 then
-                local displayId = Data.GetDisplayItemID(itemId, isHorde)
+                local displayId = slot.vendor and itemId or Data.GetDisplayItemID(itemId, isHorde)
                 local ownedState, ownedCount = Data.GetOwnedState(displayId)
 
                 -- Skip if "Only missing" and owned
@@ -2727,6 +2752,14 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
                         iconFrame._selInner:Show()
                     end
 
+                    if Shop and Shop.db then
+                        Shop.decorate(iconFrame,slot,displayId,selected,bisChecklistMode)
+                        if not texture and slot.vendor then
+                            local meta=Shop.catalog[displayId]
+                            if meta and meta[3]~="" then iconFrame._tex:SetTexture("Interface\\Icons\\"..meta[3]) end
+                            QueuePreload(displayId)
+                        end
+                    end
                     -- Tooltip
                     local capturedDisplayId = displayId
                     local capturedLink = itemLink
@@ -2737,6 +2770,17 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
                         else
                             Utils.TooltipSetItemByID(GameTooltip, capturedDisplayId)
                         end
+                        if Shop and Shop.db then
+                            local own=Data.GetOwnedRow(capturedDisplayId)
+                            if own and own.upgraded then
+                                GameTooltip:AddLine(L("Upgraded").." #"..own.upgraded,.35,1,.75)
+                            end
+                            local offer=Shop.price(capturedDisplayId,true)
+                            if offer then GameTooltip:AddLine(offer.amount.." "..offer.currency,.3,1,.8) end
+                            if State.Get("vendorFilterMode") then
+                                GameTooltip:AddLine(L("Right-click a reference item in MAIN"),.65,.8,1,true)
+                            end
+                        end
                         GameTooltip:Show()
                     end)
                     iconFrame:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -2746,6 +2790,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
                     local capturedSlotName = slotName
                     local capturedSlot = slot
                     iconFrame:SetScript("OnClick", function(self, button)
+                        if Shop and Shop.db and Shop.click(button,capturedSlot,capturedItemIndex,capturedDisplayId) then return end
                         if button == "LeftButton" then
                             local curCustomize = State.Get("customizeMode")
                             local curUnlocked = State.IsSlotUnlocked(capturedSlotName)
@@ -2756,6 +2801,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
                                     local fromIdx = curSel.index
                                     if fromIdx ~= capturedItemIndex then
                                         capturedSlot[fromIdx], capturedSlot[capturedItemIndex] = capturedSlot[capturedItemIndex], capturedSlot[fromIdx]
+                                        if Shop then Shop.pick[capturedSlotName]=nil end
                                         Data.SaveCustomPriority(capturedSlot, State.Get("class"), State.Get("spec"), State.Get("phase"))
                                     end
                                     State.ClearSelectedSwapItem()
@@ -2807,9 +2853,9 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
                 statusLabel:ClearAllPoints()
                 statusLabel:SetPoint("LEFT", lockFrame, "RIGHT", 4, 0)
                 if isUnlocked then
-                    statusLabel:SetText("|cff00ff00UNLOCKED|r")
+                    statusLabel:SetText("|cff00ff00" .. L("UNLOCKED") .. "|r")
                 else
-                    statusLabel:SetText("|cffff4444LOCKED|r")
+                    statusLabel:SetText("|cffff4444" .. L("LOCKED") .. "|r")
                 end
                 statusLabel:Show()
             end
@@ -2828,7 +2874,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
 
             lockFrame:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_TOP")
-                GameTooltip:SetText(isUnlocked and "Click to lock" or "Click to unlock")
+                GameTooltip:SetText(isUnlocked and L("Click to lock") or L("Click to unlock"))
                 GameTooltip:Show()
             end)
             lockFrame:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -3052,7 +3098,12 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
                 end
             end
 
-            costLabel:SetText("|cff" .. costColor .. costText .. "|r")
+            if Shop and Shop.db and firstItemId and firstItemId>0 and
+                Shop.bisCost(row,col,Data.GetDisplayItemID(firstItemId,isHorde),mainRowYOffset) then
+                costLabel:Hide()
+            else
+                costLabel:SetText("|cff" .. costColor .. costText .. "|r")
+            end
 
         elseif col.type == "dropchance" then
             -- DROP% column: Drop chance percentage
@@ -3138,7 +3189,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
 
                 local gemId = gemSlotData[gemIdx]
                 if gemId and gemId > 0 then
-                    local gemName, _, _, _, _, _, _, _, _, gemTexture = GetItemInfo(gemId)
+                    local _, _, _, _, _, _, _, _, _, gemTexture = GetItemInfo(gemId)
 
                     gemBtn:ClearAllPoints()
                     gemBtn:SetPoint("TOPLEFT", gemContainer, "TOPLEFT", (gemIdx - 1) * 24, -2)
@@ -3149,32 +3200,8 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
                     statLabel:ClearAllPoints()
                     statLabel:SetPoint("TOP", gemBtn, "BOTTOM", 0, 0)
 
-                    -- Get gem stats (simplified)
-                    local statText = ""
-                    if gemName then
-                        -- Extract stat from name (e.g., "Bold Cardinal Ruby" -> "+20 STR")
-                        if gemName:find("Strength") or gemName:find("Bold") then
-                            statText = "+STR"
-                        elseif gemName:find("Agility") or gemName:find("Delicate") then
-                            statText = "+AGI"
-                        elseif gemName:find("Intellect") or gemName:find("Brilliant") then
-                            statText = "+INT"
-                        elseif gemName:find("Haste") or gemName:find("Quick") then
-                            statText = "+HST"
-                        elseif gemName:find("Critical") or gemName:find("Smooth") then
-                            statText = "+CRT"
-                        elseif gemName:find("Hit") or gemName:find("Rigid") then
-                            statText = "+HIT"
-                        elseif gemName:find("Expertise") or gemName:find("Precise") then
-                            statText = "+EXP"
-                        elseif gemName:find("Spellpower") or gemName:find("Runed") then
-                            statText = "+SP"
-                        elseif gemName:find("Attack") then
-                            statText = "+AP"
-                        else
-                            statText = ""
-                        end
-                    end
+                    local stats = Bistooltip_GetGemStatsByItemId(gemId)
+                    local statText = stats and stats:match("%a+") or ""
                     statLabel:SetText("|cff888888" .. statText .. "|r")
                     statLabel:Show()
 
@@ -3250,7 +3277,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
         local enchantRowY = mainRowYOffset - (baseHeight / 2) - (DETAIL_ROW_HEIGHT / 2)
 
         -- Get enchant info
-        local enchName, enchIcon, enchId, enchType = GetSlotEnchantInfo(slot)
+        local enchName, enchIcon, enchId, enchType = GetSlotEnchantInfo(enhView)
 
         -- Enchant icon in the ENCHANT column (x=76)
         if enchIcon then
@@ -3328,7 +3355,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
         end
         row._gemDetailLabel:ClearAllPoints()
         row._gemDetailLabel:SetPoint("LEFT", row, "LEFT", 102, gemRowY)
-        row._gemDetailLabel:SetText("|cffffffffGEMS|r")
+        row._gemDetailLabel:SetText("|cffffffff" .. L("Gems") .. "|r")
         row._gemDetailLabel:Show()
 
         -- Gem icons with stats under the BIS item area (x=176)
@@ -3366,7 +3393,7 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
             -- Gem stat text
             local statText = ""
             if gName and _G.Bistooltip_GetGemStats then
-                statText = _G.Bistooltip_GetGemStats(gName) or ""
+                statText = Bistooltip_GetGemStatsByItemId(gemId) or ""
             end
 
             if statText ~= "" then
@@ -3403,7 +3430,9 @@ local function CreateCustomSlotRow(slot, yOffset, rowIndex)
     row:Show()
     table.insert(activeCustomRows, row)
 
-    return row, rowHeight + CUSTOM_ROW_SPACING
+    local extra = 0
+    if Shop and Shop.db then extra=Shop.renderRow(row,slot,selected) end
+    return row, rowHeight + CUSTOM_ROW_SPACING + extra
 end
 
 -- Clear all custom rows (release to pool for reuse)
@@ -3519,6 +3548,16 @@ drawSpecData = function()
     local yOffset = 0
     local totalHeight = 0
 
+    if Shop and BistooltipAddon.db then
+        local c,sp,phase=State.GetCurrentSelection()
+        if c and sp and phase then
+            Shop.begin(c,sp,phase,State.Get("isHorde"))
+            Shop.layout(uiFrames.bottomBar,customScrollFrame)
+            if uiFrames.filterBar and uiFrames.filterBar.shopCustom then
+                uiFrames.filterBar.shopCustom:SetActive(State.Get("customizeMode"))
+            end
+        end
+    end
     -- Create progress bar as FIXED element (outside scroll, in specContainerFrame)
     -- This stays visible when scrolling
     CreateProgressBar(specContainerFrame)
@@ -3585,16 +3624,24 @@ drawSpecData = function()
     local searchText = State.Get("searchTextLower")
     local showOnlyMissing = State.Get("showOnlyMissing")
     local vendorFilterMode = State.Get("vendorFilterMode")
-    local bisChecklistMode = State.Get("bisChecklistMode")
+    local bisChecklistMode = State.Get("bisChecklistMode") and not (Shop and Shop.top)
     local isHorde = State.Get("isHorde")
 
     local filteredSlots, allSlotsForProgress = Data.FilterSlots(
-        slots, searchText, showOnlyMissing, vendorFilterMode, isHorde, bisChecklistMode
+        slots, searchText, showOnlyMissing, vendorFilterMode and bisChecklistMode, isHorde, bisChecklistMode
     )
 
     -- VENDOR renders only the required BiS item(s) with a purchase route.
     -- A single row cannot show both required ring/trinket choices.
-    if vendorFilterMode then
+    if vendorFilterMode and Shop and Shop.top then
+        filteredSlots=Shop.project(slots,searchText)
+    elseif vendorFilterMode and not bisChecklistMode and Shop and next(Shop.filters) then
+        local matching={}
+        for _,slot in ipairs(filteredSlots) do
+            if Shop.selected(slot) then matching[#matching+1]=slot end
+        end
+        filteredSlots=matching
+    elseif vendorFilterMode and bisChecklistMode then
         local vendorSlots = {}
         for _, slot in ipairs(filteredSlots) do
             local seen = {}
@@ -3602,7 +3649,8 @@ drawSpecData = function()
                 if type(id) == "number" and id > 0 then
                     local disp = id
                     if Data.GetDisplayItemID then disp = Data.GetDisplayItemID(id, isHorde) end
-                    if not seen[disp] and Data.GetVendorSummary(disp) and Data.GetOwnedCount(disp) < 1 then
+                    if not seen[disp] and Data.GetVendorSummary(disp) and Data.GetOwnedCount(disp) < 1
+                        and (not Shop or not next(Shop.filters) or Shop.price(disp,true)) then
                         seen[disp] = true
                         vendorSlots[#vendorSlots + 1] = {
                             slot_name = slot.slot_name, enhs = slot.enhs, id,
@@ -3632,7 +3680,7 @@ drawSpecData = function()
             customContentFrame._emptyLabel:SetWidth((Constants.UI.MAIN_FRAME_WIDTH or 600) - 4 - 24 - 40)
             customContentFrame._emptyLabel:SetJustifyH("CENTER")
         end
-        customContentFrame._emptyLabel:SetText("|cffff8800VENDOR Mode Active|r\n\n|cffaaaaaaNo items in this spec/phase are vendor-purchasable.\n\nTry a different spec or phase.|r")
+        customContentFrame._emptyLabel:SetText("|cffff8800" .. L("VENDOR") .. "|r\n\n|cffaaaaaa" .. L("No items in this spec/phase are vendor-purchasable.") .. "\n\n" .. L("Try a different spec or phase.") .. "|r")
         customContentFrame._emptyLabel:Show()
         customContentFrame:SetHeight(150)
         isDrawing = false
@@ -3727,9 +3775,9 @@ drawSpecData = function()
         if not bisChecklistMode then
             checklistSummaryLabel:SetText("")
         elseif vendorFilterMode then
-            checklistSummaryLabel:SetText("|cffff00ffVENDOR MODE|r: Showing vendor-purchasable items only")
+            checklistSummaryLabel:SetText("|cffff00ff" .. L("VENDOR") .. "|r: " .. L("Showing vendor-purchasable items only"))
         else
-            checklistSummaryLabel:SetText("|cffffff00BIS Mode|r: Shows source boss, cost, and gem planning.")
+            checklistSummaryLabel:SetText("|cffffff00BIS|r: " .. L("Shows source boss, cost, and gem planning."))
         end
     end
     
@@ -3813,9 +3861,9 @@ buildSpecsDict = function(classIndex)
         local icon = Utils.GetSpecIcon(classInfo.name, specName)
         local displayName
         if icon then
-            displayName = "|T" .. icon .. ":14:14:0:0|t " .. specName
+            displayName = "|T" .. icon .. ":14:14:0:0|t " .. L(specName)
         else
-            displayName = specName
+            displayName = L(specName)
         end
         table.insert(spec_options, displayName)
         spec_options_to_spec[displayName] = specName
@@ -4301,7 +4349,7 @@ local function CreateNewTabBar(parent)
         -- Label text
         local label = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         label:SetPoint("CENTER")
-        label:SetText(tabName)
+        label:SetText(L(tabName))
         btn._label = label
 
         btn._tabId = i
@@ -4347,6 +4395,7 @@ local function CreateNewTabBar(parent)
             self._label:SetTextColor(1, 1, 1)
 
             -- Handle tab switch
+            if Shop then Shop.top=false; Shop.filters={}; Shop.resetView() end
             if self._tabId == 1 then
                 -- Switching to MAIN tab
                 State.SetChecklistMode(false)
@@ -4647,13 +4696,13 @@ local function CreateNewFilterBar(parent, yOffset)
     -- CUSTOM button (far right - hide right separator)
     local customBtn = CreateFilterBarButton(
         frame,
-        "CUSTOM",
+        L("CUSTOM"),
         customWidth,
         elementHeight,
         State.Get("customizeMode"),
         function(btn, newState)
-            if State.Get("bisChecklistMode") then return end
-
+            if State.Get("bisChecklistMode") and not (Shop and Shop.top) then return end
+            if Shop then Shop.swap=nil end
             State.SetCustomizeMode(newState)
 
             if newState then
@@ -4677,17 +4726,18 @@ local function CreateNewFilterBar(parent, yOffset)
             btn:SetActive(newState)
             drawSpecData()
         end,
-        "Enable item customization"
+        L("Enable item customization")
     )
     customBtn:SetPoint("RIGHT", frame, "RIGHT", -padding, 0)
     filterBarButtons.custom = customBtn
+    frame.shopCustom = customBtn
     pillButtons.custom = customBtn
     customizeToggleRef = { SetValue = function(_, val) customBtn:SetActive(val) end, SetDisabled = function() end }
 
     -- LOCK button (left of CUSTOM)
     local lockBtn = CreateFilterBarButton(
         frame,
-        "LOCK",
+        L("LOCK"),
         lockWidth,
         elementHeight,
         State.IsPhaseBlocked(),
@@ -4699,7 +4749,7 @@ local function CreateNewFilterBar(parent, yOffset)
             end
             btn:SetActive(newState)
         end,
-        "Lock current phase selection"
+        L("Lock current phase selection")
     )
     lockBtn:SetPoint("RIGHT", customBtn, "LEFT", elementSpacing, 0)
     filterBarButtons.lock = lockBtn
@@ -4835,7 +4885,7 @@ local function CreateExportPopup()
     end
 
     -- Copy button
-    local copyBtn = CreateStyledButton(buttonBar, "Select All", 100)
+    local copyBtn = CreateStyledButton(buttonBar, L("Select All"), 100)
     copyBtn:SetPoint("LEFT", 10, 0)
     copyBtn:SetScript("OnClick", function()
         editBox:SetFocus()
@@ -4845,14 +4895,14 @@ local function CreateExportPopup()
     end)
 
     -- Close button
-    local closeBtn = CreateStyledButton(buttonBar, "Close", 100)
+    local closeBtn = CreateStyledButton(buttonBar, L("Close"), 100)
     closeBtn:SetPoint("RIGHT", -10, 0)
     closeBtn:SetScript("OnClick", function() frame:Hide() end)
 
     -- Copy instruction
     local copyLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     copyLabel:SetPoint("BOTTOM", buttonBar, "TOP", 0, 2)
-    copyLabel:SetText("|cff888888Press Ctrl+C to copy (text is auto-selected)|r")
+    copyLabel:SetText("|cff888888" .. L("Press Ctrl+C to copy (text is auto-selected)") .. "|r")
 
     exportPopupFrame = frame
     return frame
@@ -5060,8 +5110,8 @@ end
 local function CreateNewBottomBar(parent)
     local frame = CreateFrame("Frame", "BistooltipNewBottomBar", parent)
     frame:SetHeight(LAYOUT.BOTTOM_BAR_HEIGHT)
-    frame:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", LAYOUT.PADDING, 36)
-    frame:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -LAYOUT.PADDING, 36)
+    frame:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", LAYOUT.PADDING, 71)
+    frame:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -LAYOUT.PADDING, 71)
     frame:SetFrameLevel(parent:GetFrameLevel() + 5)
 
     -- Background with subtle top border
@@ -5079,25 +5129,30 @@ local function CreateNewBottomBar(parent)
     ApplyColor(topLine, STYLE.COLORS.BORDER_SUBTLE)
 
     -- Reload Data button - use unified styled button
-    local reloadBtn = CreateStyledButton(frame, "RELOAD", 70, STYLE.BUTTON_HEIGHT, function()
+    local reloadBtn = CreateStyledButton(frame, L("RELOAD"), 70, STYLE.BUTTON_HEIGHT, function()
         BistooltipAddon:reloadData()
-    end, "Reload item data")
+    end, L("Reload item data"))
     reloadBtn:SetPoint("LEFT", frame, "LEFT", 8, 0)
 
     -- Reset button (for custom mode)
-    local resetBtn = CreateStyledButton(frame, "RESET", 60, STYLE.BUTTON_HEIGHT, function()
+    local resetBtn = CreateStyledButton(frame, L("RESET"), 60, STYLE.BUTTON_HEIGHT, function()
+        if Shop and Shop.top then
+            Shop.restore()
+            drawSpecData()
+            return
+        end
         Data.ResetCustomPriorities(State.Get("class"), State.Get("spec"), State.Get("phase"))
         State.LockAllSlots()
         State.ClearSelectedSwapItem()
         drawSpecData()
-    end, "Reset item priorities to default")
+    end, L("Reset item priorities to default"))
     resetBtn:SetPoint("LEFT", reloadBtn, "RIGHT", 6, 0)
     uiFrames.resetBtn = resetBtn
 
     -- Discord button
     local discordBtn = CreateStyledButton(frame, "DISCORD", 70, STYLE.BUTTON_HEIGHT, function()
         BistooltipAddon:OpenDiscordLink()
-    end, "Join our Discord server")
+    end, L("Join our Discord server"))
     discordBtn:SetPoint("LEFT", resetBtn, "RIGHT", 6, 0)
 
     -- Separator
@@ -5108,13 +5163,16 @@ local function CreateNewBottomBar(parent)
     ApplyColor(sep, STYLE.COLORS.BORDER_NORMAL)
 
     -- VENDOR button (vendor filter) - toggle button style
-    local vendorBtn = CreateStyledButton(frame, "VENDOR", 80, STYLE.BUTTON_HEIGHT, function(self)
-        local bisChecklistMode = State.Get("bisChecklistMode")
-        if not bisChecklistMode then
-            DEFAULT_CHAT_FRAME:AddMessage("|cffff8800Bistooltip:|r VENDOR mode is only available in the BIS tab.")
-            return
+    local vendorBtn = CreateStyledButton(frame, L("VENDOR"), 80, STYLE.BUTTON_HEIGHT, function(self)
+        if Shop then
+            Shop.top=false
+            Shop.filters={}
+            Shop.resetView()
+            if State.Get("bisChecklistMode") then
+                State.SetCustomizeMode(false)
+                if filterBarButtons.custom then filterBarButtons.custom:SetActive(false) end
+            end
         end
-
         local newState = not State.Get("vendorFilterMode")
         State.SetVendorFilterMode(newState)
 
@@ -5131,10 +5189,11 @@ local function CreateNewBottomBar(parent)
             self:SetActive(false)
         end
         drawSpecData()
-    end, "Show vendor-purchasable items only (BIS tab only)")
+    end, L("Vendor offers and wishlist"))
     vendorBtn:SetToggleMode(true)
     vendorBtn:SetPoint("LEFT", sep, "RIGHT", 12, 0)
     uiFrames.vendorBtn = vendorBtn
+    frame._vendor = vendorBtn
 
     -- Custom OnEnter/OnLeave for VENDOR to handle teal active state
     vendorBtn:SetScript("OnEnter", function(self)
@@ -5147,7 +5206,7 @@ local function CreateNewBottomBar(parent)
             ApplyTextColor(self._label, STYLE.COLORS.TEXT_BRIGHT)
         end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("Show vendor-purchasable items only (BIS tab only)", 1, 1, 1, 1, true)
+        GameTooltip:SetText(L("Vendor offers and wishlist"), 1, 1, 1, 1, true)
         GameTooltip:Show()
     end)
 
@@ -5170,12 +5229,13 @@ local function CreateNewBottomBar(parent)
     end)
 
     -- EXPORT button - use unified styled button
-    local exportBtn = CreateStyledButton(frame, "EXPORT", 75, STYLE.BUTTON_HEIGHT, function()
+    local exportBtn = CreateStyledButton(frame, L("EXPORT"), 75, STYLE.BUTTON_HEIGHT, function()
         ShowExportPopup()
-    end, "Export BIS list to clipboard")
+    end, L("Export BIS list to clipboard"))
     exportBtn:SetPoint("LEFT", vendorBtn, "RIGHT", 6, 0)
     frame._exportButton = exportBtn
 
+    if Shop then Shop.attach(parent,drawSpecData) end
     return frame
 end
 
@@ -5196,9 +5256,9 @@ local function CreateScaleHandle(parent)
 
     handle:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("Window scale", 1, 1, 1)
-        GameTooltip:AddLine("Drag with the left mouse button to scale.", 0.8, 0.8, 0.8, true)
-        GameTooltip:AddLine("Right-click to reset to 100%.", 0.8, 0.8, 0.8, true)
+        GameTooltip:SetText(L("Window scale"), 1, 1, 1)
+        GameTooltip:AddLine(L("Drag with the left mouse button to scale."), 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine(L("Right-click to reset to 100%."), 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
     handle:SetScript("OnLeave", function()
@@ -5290,6 +5350,7 @@ local function CreateNativeMainFrame()
 
     -- Title bar background
     local titleBar = CreateFrame("Frame", nil, frame)
+    frame._titleBar = titleBar
     titleBar:SetHeight(28)
     titleBar:SetPoint("TOPLEFT", 4, -4)
     titleBar:SetPoint("TOPRIGHT", -4, -4)
@@ -5344,8 +5405,33 @@ local function CreateNativeMainFrame()
     frame._statusText = statusText
 
     local scaleHandle = CreateScaleHandle(statusBar)
-    statusText:SetPoint("RIGHT", scaleHandle, "LEFT", -4, 0)
     statusText:SetJustifyH("LEFT")
+    statusText:SetPoint("RIGHT",statusBar,"CENTER",-10,0)
+    statusText:SetHeight(18)
+    if statusText.SetWordWrap then statusText:SetWordWrap(false) end
+
+    local pluginLamp = statusBar:CreateTexture(nil, "OVERLAY")
+    pluginLamp:SetSize(8, 8)
+    pluginLamp:SetPoint("LEFT",statusBar,"CENTER",0,0)
+    pluginLamp:SetTexture("Interface\\Buttons\\WHITE8x8")
+    local pluginText = statusBar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    pluginText:SetPoint("LEFT", pluginLamp, "RIGHT", 5, 0)
+    pluginText:SetPoint("RIGHT", scaleHandle, "LEFT", -4, 0)
+    pluginText:SetJustifyH("LEFT")
+    pluginText:SetHeight(18)
+    if pluginText.SetWordWrap then pluginText:SetWordWrap(false) end
+    local pluginHint = CreateFrame("Frame", nil, statusBar)
+    pluginHint:SetPoint("TOPLEFT", pluginLamp, "TOPLEFT", 0, 5)
+    pluginHint:SetPoint("BOTTOMRIGHT", pluginText, "BOTTOMRIGHT", 0, -5)
+    pluginHint:EnableMouse(true)
+    pluginHint:SetScript("OnEnter", function(widget)
+        local _, name, detail = BisTooltip:GetServerPluginStatus()
+        GameTooltip:SetOwner(widget, "ANCHOR_TOP")
+        GameTooltip:AddLine(name)
+        GameTooltip:AddLine(detail, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    pluginHint:SetScript("OnLeave", function() GameTooltip:Hide() end)
     frame._scaleHandle = scaleHandle
 
     -- Content area (legacy - kept for compatibility, no longer used for dropdowns)
@@ -5366,6 +5452,14 @@ local function CreateNativeMainFrame()
 
     function frame:SetStatusText(text)
         self._statusText:SetText(text)
+        local state, name = BisTooltip:GetServerPluginStatus()
+        local r, g, b = 0.55, 0.55, 0.55
+        if state == "active" then r, g, b = 0.2, 1, 0.2
+        elseif state == "conflict" then r, g, b = 1, 0.2, 0.2
+        elseif state == "pending" then r, g, b = 1, 0.75, 0 end
+        pluginLamp:SetVertexColor(r, g, b, 1)
+        pluginText:SetTextColor(r, g, b, 1)
+        pluginText:SetText(name)
     end
 
     function frame:SetWidth(w)
@@ -5446,6 +5540,7 @@ end
 -- ============================================================
 
 function BistooltipAddon:showMainFrame()
+    if mainFrame then mainFrame:SetStatusText(self.AddonCredits or "") end
     -- If mainFrame exists but was closed with X, UI elements were destroyed
     -- Check if we need to rebuild UI (tabBarFrame being nil is the indicator)
     if mainFrame and not tabBarFrame then

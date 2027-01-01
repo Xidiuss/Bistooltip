@@ -4,13 +4,13 @@
 
 **Best-in-Slot rankings, acquisition details, and a practical gear checklist for World of Warcraft 3.3.5a.**
 
-![Version 3.0.1](https://img.shields.io/badge/version-3.0.1-4c8eda)
+![Version 3.1.0](https://img.shields.io/badge/version-3.1.0-4c8eda)
 ![WoW 3.3.5a](https://img.shields.io/badge/WoW-3.3.5a-c79c6e)
 ![License MIT](https://img.shields.io/badge/license-MIT-2ea44f)
 
 </div>
 
-BiSTooltip Core is a universal addon for standard World of Warcraft: Wrath of the Lich King 3.3.5a. It intentionally contains no private-server custom items, currencies, vendors, or rules; server-specific data belongs in optional plugins. Core 3.0.0 adds ranked gear information and acquisition sources to item tooltips, then brings the same data into a browsable checklist window with two ranking databases, faction-aware data, ownership tracking, vendor views, and personal priorities.
+BiSTooltip Core is a universal addon for standard World of Warcraft: Wrath of the Lich King 3.3.5a. It intentionally contains no private-server custom items, currencies, vendors, or rules; server-specific data belongs in optional plugins. Core 3.1.0 adds ranked gear information and acquisition sources to item tooltips, then brings the same data into a browsable checklist window with two ranking databases, faction-aware data, ownership tracking, vendor views, and personal priorities.
 
 <p align="center">
   <img src=".github/assets/readme/core-overview.png" alt="BiSTooltip Core main window with ranked gear and acquisition sources" width="520">
@@ -39,7 +39,7 @@ BiSTooltip Core is a universal addon for standard World of Warcraft: Wrath of th
 
 ## Quick Start
 
-1. Download the Core package from the `main` branch or the `core-v3.0.0` release.
+1. Download the Core package from the `main` branch.
 2. Copy the `Bistooltip` folder into `World of Warcraft/Interface/AddOns/`.
 3. Confirm that the manifest is at `Interface/AddOns/Bistooltip/Bistooltip.toc`.
 4. Enable **Bis-Tooltip** at character selection and log in or reload the UI.
@@ -60,13 +60,14 @@ All required libraries are included. DataStore and DataStore_Inventory are optio
 
 ## Main Window
 
-The main window keeps class, specialization, and phase controls together with four focused workflows:
+The main window keeps class, specialization, and phase controls together with the following controls:
 
 | Control | Purpose |
 | --- | --- |
 | **MAIN** | Browse up to six ranked alternatives per equipment slot. |
 | **BIS** | Turn the ranking into an acquisition checklist grouped by source location. |
-| **VENDOR** | While on the BIS tab, show only ranked items with a recorded purchase route and display each available offer. |
+| **VENDOR** | Show purchasable items, prices and mark filters in MAIN or BIS. |
+| **Vendor BIS** | Browse up to five offers per slot. Click **+** to search and pin a different offer. |
 | **CUSTOM** | While on MAIN, unlock a slot and choose two item icons to reorder its personal priorities. |
 | **LOCK** | Hold the selected phase while changing other filters. |
 | **RESET** | Restore the active database/plugin order for the current selection. |
@@ -77,6 +78,14 @@ The main window keeps class, specialization, and phase controls together with fo
 Shift-click an available item to link it in chat. Ctrl-click previews equipment when the game can provide an item link.
 
 Personal item priorities, the selected ranking database, and window scale are account-wide. Priorities are reconciled by item ID after a database change. Character, specialization, and phase are preserved by name when the destination database contains them; otherwise the window uses a safe available profile.
+
+### Wishlist and comparison
+
+Select a vendor item and click the cart at the end of its row. Open the wishlist with the cart in the title bar. Click a price to cycle through confirmed alternatives. A budget icon filters the wishlist without changing the main grid or the total cost. The optimization toggle preserves your manual order.
+
+Hover over either name or icon in the comparison to see its tooltip. Click to open the item link or Shift-click to insert it in chat. Right-click a grid item while VENDOR or the wishlist is open to set or clear your reference for that specialization and slot.
+
+With a compatible scoring plugin, the signed EP value compares the planned item with the indicated reference. A saved off-spec set, phase target or empty slot can serve as the reference when the current equipment is unsuitable. An asterisk marks a static estimate. Proc effects, set bonuses and exact character caps may change the result.
 
 ## Ranking Databases
 
@@ -103,6 +112,7 @@ Ownership markers are guidance, not a replacement for checking storage that is u
 
 Open settings with `/bis config` or the **OPTIONS** tab. Available controls include:
 
+- automatic language selection or a manual override followed by a UI reload;
 - minimap icon visibility;
 - class-name separators in tooltips;
 - item-source lines in tooltips;
@@ -135,11 +145,11 @@ Database selection belongs to the main window action bar, not Interface Options.
 
 Server plugins extend Core; they are not ranking databases and do not provide separate windows or commands. Whitemane Frostmourne and WOTLK5 S2 are optional private-server plugins, while Core remains a clean, classic WotLK addon. Install a plugin folder beside `Bistooltip`, never inside it.
 
-| Component | Branch | Release tag | Addon folder | Required dependency |
+| Component | Branch | Version or tag | Addon folder | Required dependency |
 | --- | --- | --- | --- | --- |
-| Core | `main` | `core-v3.0.0` | `Bistooltip` | — |
+| Core | `main` | 3.1.0 | `Bistooltip` | — |
 | Scanner | `Bistooltip_Scanner` | `scanner-v0.2.1` | `Bistooltip_Scanner` | Optional Core integration |
-| Whitemane Frostmourne | `Bistooltip_Whitemane_Frostmourne` | `whitemane-frostmourne-v1.0.1` | `Bistooltip_Whitemane_Frostmourne` | Core |
+| Whitemane Frostmourne | `Bistooltip_Whitemane_Frostmourne` | 1.1.0 | `Bistooltip_Whitemane_Frostmourne` | Core |
 | WOTLK5 S2 | `Bistooltip_WOTLK5_S2` | `wotlk5-s2-v1.0.1` | `Bistooltip_WOTLK5_S2` | Core |
 
 <p align="center">
@@ -148,6 +158,8 @@ Server plugins extend Core; they are not ranking databases and do not provide se
 </p>
 
 Use the Whitemane plugin for Frostmourne custom currencies, vendor sources, and legendary ranking insertions. Use the WOTLK5 S2 plugin for its server vendor overlay and profession-aware equipment recommendations. Install only the overlay that matches your server.
+
+The main window shows server-plugin status beside the backport credit: green with the plugin name after loading completes, gray **Core only** without a plugin, amber if loading has not completed, and red for a server-plugin conflict. Hover over the indicator for details. With the updated Core and both updated plugins, enabling Whitemane and WOTLK5 together blocks both overlays before they change data. Disable one in the AddOns menu and run `/reload`. The Scanner can remain enabled alongside one server plugin.
 
 The Scanner is a separate data-collection and export tool. It was designed to reduce the manual work required to review merchant data and implement additional plugins for other private servers; it does not change Core data by itself.
 

@@ -1,3 +1,4 @@
+local L = BistooltipConstants and BistooltipConstants.L or function(key) return key end
 -- ============================================================
 -- Config.lua - Settings and configuration for BisTooltip
 -- ============================================================
@@ -261,45 +262,9 @@ local configTable = {
             name = "Show specs in tooltips",
             order = 21,
             desc = "Select which specs to show in item tooltips (unchecked = hidden)",
-            type = "multiselect",
-            values = {}, -- Populated dynamically
-            set = function(info, key, val)
-                local ci, si = strsplit(":", key)
-                ci = tonumber(ci)
-                si = tonumber(si)
-                
-                if not Bistooltip_classes or not Bistooltip_classes[ci] then return end
-                
-                local class_name = Bistooltip_classes[ci].name
-                local spec_name = Bistooltip_classes[ci].specs[si]
-                
-                if not class_name or not spec_name then return end
-                
-                if not BistooltipAddon.db.char.filter_specs[class_name] then
-                    BistooltipAddon.db.char.filter_specs[class_name] = {}
-                end
-                BistooltipAddon.db.char.filter_specs[class_name][spec_name] = val
-            end,
-            get = function(info, key)
-                local ci, si = strsplit(":", key)
-                ci = tonumber(ci)
-                si = tonumber(si)
-                
-                if not Bistooltip_classes or not Bistooltip_classes[ci] then return true end
-                
-                local class_name = Bistooltip_classes[ci].name
-                local spec_name = Bistooltip_classes[ci].specs and Bistooltip_classes[ci].specs[si]
-                
-                if not class_name or not spec_name then return true end
-                
-                if not BistooltipAddon.db.char.filter_specs[class_name] then
-                    BistooltipAddon.db.char.filter_specs[class_name] = {}
-                end
-                if BistooltipAddon.db.char.filter_specs[class_name][spec_name] == nil then
-                    BistooltipAddon.db.char.filter_specs[class_name][spec_name] = true
-                end
-                return BistooltipAddon.db.char.filter_specs[class_name][spec_name]
-            end
+            type = "group",
+            inline = true,
+            args = {},
         },
         header_highlight = {
             name = "Spec Highlighting",
@@ -310,33 +275,9 @@ local configTable = {
             name = "Highlight spec",
             order = 31,
             desc = "Highlights selected spec in item tooltips (select only one)",
-            type = "multiselect",
-            values = {}, -- Populated dynamically
-            set = function(info, key, val)
-                if val then
-                    local ci, si = strsplit(":", key)
-                    ci = tonumber(ci)
-                    si = tonumber(si)
-                    
-                    if not Bistooltip_classes or not Bistooltip_classes[ci] then return end
-                    
-                    local class_name = Bistooltip_classes[ci].name
-                    local spec_name = Bistooltip_classes[ci].specs and Bistooltip_classes[ci].specs[si]
-                    
-                    if class_name and spec_name then
-                        BistooltipAddon.db.char.highlight_spec = {
-                            key = key,
-                            class_name = class_name,
-                            spec_name = spec_name
-                        }
-                    end
-                else
-                    BistooltipAddon.db.char.highlight_spec = {}
-                end
-            end,
-            get = function(info, key)
-                return BistooltipAddon.db.char.highlight_spec.key == key
-            end
+            type = "group",
+            inline = true,
+            args = {},
         }
     }
 }
@@ -374,37 +315,52 @@ end
 -- Build Filter/Highlight Options
 -- ============================================================
 
-local function BuildFilterSpecOptions()
-    local filter_specs_options = {}
-    
-    if not Bistooltip_classes or type(Bistooltip_classes) ~= "table" then
-        return
-    end
-    
-    for ci, class in ipairs(Bistooltip_classes) do
-        if class and class.name and class.specs then
-            for si, spec in ipairs(class.specs) do
-                -- Get spec icon if available
-                local icon = nil
-                if Bistooltip_spec_icons and Bistooltip_spec_icons[class.name] then
-                    icon = Bistooltip_spec_icons[class.name][spec]
-                end
-                
-                local option_val
-                if icon then
-                    option_val = "|T" .. icon .. ":16|t " .. class.name .. " " .. spec
-                else
-                    option_val = class.name .. " " .. spec
-                end
-                
-                local option_key = ci .. ":" .. si
-                filter_specs_options[option_key] = option_val
+-- A native AceConfig toggle binds its texture via CheckBox:SetImage on
+-- first layout. A multiselect can only place inline texture tags in labels.
+local function specToggle(group, className, spec, key, order, highlight)
+    local icons = Bistooltip_spec_icons and Bistooltip_spec_icons[className]
+    return {
+        type = "toggle",
+        order = order,
+        name = L(className) .. " " .. L(spec),
+        desc = group.desc,
+        image = icons and icons[spec],
+        get = function()
+            local char = BistooltipAddon.db.char
+            if highlight then
+                local choice = char.highlight_spec
+                return choice.class_name == className and choice.spec_name == spec
             end
+            return char.filter_specs[className][spec]
+        end,
+        set = function(_, enabled)
+            local char = BistooltipAddon.db.char
+            if highlight then
+                char.highlight_spec = enabled and {key=key, class_name=className, spec_name=spec} or {}
+            else
+                char.filter_specs[className][spec] = enabled
+            end
+        end,
+    }
+end
+
+local function BuildFilterSpecOptions()
+    local filter, highlight = configTable.args.filter_specs, configTable.args.highlight_spec
+    filter.args, highlight.args = {}, {}
+    local saved = BistooltipAddon.db.char.filter_specs
+    local order = 0
+    for ci, class in ipairs(Bistooltip_classes or {}) do
+        local name = class.name
+        saved[name] = saved[name] or {}
+        for si, spec in ipairs(class.specs or {}) do
+            local key = ci .. ":" .. si
+            if saved[name][spec] == nil then saved[name][spec] = true end
+            order = order + 1
+            local id = "spec_" .. ci .. "_" .. si
+            filter.args[id] = specToggle(filter, name, spec, key, order, false)
+            highlight.args[id] = specToggle(highlight, name, spec, key, order, true)
         end
     end
-    
-    configTable.args.filter_specs.values = filter_specs_options
-    configTable.args.highlight_spec.values = filter_specs_options
 end
 
 -- ============================================================
@@ -727,14 +683,29 @@ function BistooltipAddon:initConfig()
     -- Initialize database
     self.db = LibStub("AceDB-3.0"):New("BisTooltipDB", db_defaults, "Default")
 
+    local C = BistooltipConstants
+    if C and C.SetLocale then
+        C.SetLocale(self.db.global.language)
+        configTable.args.language = {
+            type = "select", order = 0.5, name = "Language (reload UI)",
+            values = C.languages,
+            get = function() return self.db.global.language or "auto" end,
+            set = function(_, value)
+                self.db.global.language = value
+                ReloadUI()
+            end,
+        }
+        for _, option in pairs(configTable.args) do
+            if type(option.name) == "string" then option.name = L(option.name) end
+            if type(option.desc) == "string" then option.desc = L(option.desc) end
+        end
+    end
+
     -- Run migrations
     MigrateAddonDB()
 
     -- Enable current data source
     EnableSpec(self.db.global.data_source)
-
-    -- Build filter options
-    BuildFilterSpecOptions()
 
     -- Register with Ace3 config
     LibStub("AceConfig-3.0"):RegisterOptionsTable(self.AceAddonName, configTable)

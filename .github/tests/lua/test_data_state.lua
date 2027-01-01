@@ -24,6 +24,7 @@ GetTime = function() return 0 end
 DEFAULT_CHAT_FRAME = { AddMessage = noop }
 BistooltipUtils = { NormalizeItemID = function(id) return id end }
 BistooltipConstants = {}
+dofile("Bistooltip/Locale.lua")
 
 local function database(a, b)
     return {
@@ -51,10 +52,11 @@ local function setup(state, legacyEnhancements)
     Bistooltip_wowtbc_bislists = database(3, 4)
     Bistooltip_wh_bislists = database(5, 6)
     Bistooltip_wowsims_horde_overrides = nil
-    local classes = {{name = "Warrior", specs = {"Fury"}}}
+    local classes = state.classes or {{name = "Warrior", specs = {"Fury"}}}
     Bistooltip_wowsims_final_classes, Bistooltip_wowtbc_classes, Bistooltip_wh_classes = classes, classes, classes
     Bistooltip_wowsims_final_phases, Bistooltip_wowtbc_phases, Bistooltip_wh_phases = {"T7"}, {"T7"}, {"T7"}
     saved = { global = {
+        language = state.language,
         data_source = state.globalSource or "wowsims",
         account_state_migrated = state.accountMigrated,
         custom_priorities = {},
@@ -86,6 +88,52 @@ local function personalize(slot, first, second)
     slot[1], slot[2] = first, second
     BistooltipData.SaveCustomPriority(slot, "Warrior", "Fury", "T7")
 end
+
+test("both specialization groups have native images before the first click", function()
+    local data = {}
+    for _,file in ipairs({"Bistooltip_classes","Bistooltip_wowtbc_bislists","Bistooltip_WoWSimsBP_final"}) do
+        setfenv(assert(loadfile("Bistooltip/"..file..".lua")),data)()
+    end
+    local previous = Bistooltip_spec_icons
+    rawset(_G, "Bistooltip_spec_icons", data.Bistooltip_spec_icons)
+    for _,classes in ipairs({data.Bistooltip_wowsims_final_classes,data.Bistooltip_wowtbc_classes}) do
+        setup({classes=classes})
+        assert(#classes==10)
+        local filter,highlight = options.args.filter_specs,options.args.highlight_spec
+        for ci,class in ipairs(classes) do
+            for si,spec in ipairs(class.specs) do
+                local key = "spec_"..ci.."_"..si
+                for _,group in ipairs({filter,highlight}) do
+                    local opt=assert(group.args[key])
+                    assert(opt.type=="toggle" and opt.image and opt.image==data.Bistooltip_spec_icons[class.name][spec])
+                    assert(not opt.name:find("|T",1,true))
+                end
+            end
+        end
+        filter.args.spec_1_1.set(nil,false)
+        assert(not filter.args.spec_1_1.get() and filter.args.spec_1_2.get())
+        highlight.args.spec_1_1.set(nil,true)
+        highlight.args.spec_2_1.set(nil,true)
+        assert(highlight.args.spec_2_1.get() and not highlight.args.spec_1_1.get())
+        assert(saved.char.highlight_spec.key=="2:1")
+        highlight.args.spec_2_1.set(nil,false)
+        assert(not highlight.args.spec_2_1.get())
+    end
+    rawset(_G, "Bistooltip_spec_icons", previous)
+end)
+
+test("locale changes labels without changing filter keys or rankings", function()
+    for _, code in ipairs({"zhCN","zhTW","plPL","deDE","frFR","esES","esMX","ruRU"}) do
+        setup({language=code})
+        assert(options.args.language.get() == code)
+        assert(BistooltipConstants.L("Gems") ~= "Gems")
+        assert(options.args.filter_specs.args.spec_1_1.name:find(BistooltipConstants.L("Fury"),1,true))
+        options.args.filter_specs.args.spec_1_1.set(nil,true)
+        assert(saved.char.filter_specs.Warrior.Fury and slots()[1][1] == 1)
+    end
+    setup({language="unsupported"})
+    assert(BistooltipConstants.L("Gems") == "Gems")
+end)
 
 test("source column starts on, redraws, and stays independent of tooltip sources", function()
     setup()

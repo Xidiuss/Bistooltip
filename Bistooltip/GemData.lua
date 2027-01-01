@@ -341,6 +341,13 @@ Bistooltip_gem_stats = {
     -- ============================================================
     -- PRISMATIC / SPECIAL
     -- ============================================================
+    ["bold dragon's eye"] = "34 STR",
+    ["delicate dragon's eye"] = "34 AGI",
+    ["bold stormjewel"] = "20 STR",
+    ["pristine monarch topaz"] = "16 AP / 8 Hit",
+    ["shining forest emerald"] = "8 Hit / 8 SPI",
+    ["lambent forest emerald"] = "8 Hit / 4 MP5",
+    ["intricate forest emerald"] = "8 Haste / 8 SPI",
     ["nightmare tear"] = "10 All Stats",
     ["enchanted tear"] = "6 All Stats",
     ["enchanted pearl"] = "4 All Stats",
@@ -360,9 +367,102 @@ end
 -- Get gem display for an item ID
 -- ============================================================
 
+-- Stable English lookup keys for gems used by both ranking datasets.
+-- GetItemInfo returns localized class names on 3.3.5a.
+local gemKeys = {
+    [39996] = "bold scarlet ruby",
+    [39997] = "delicate scarlet ruby",
+    [39998] = "runed scarlet ruby",
+    [39999] = "bright scarlet ruby",
+    [40002] = "fractured scarlet ruby",
+    [40003] = "precise scarlet ruby",
+    [40008] = "solid sky sapphire",
+    [40012] = "brilliant autumn's glow",
+    [40014] = "rigid autumn's glow",
+    [40017] = "quick autumn's glow",
+    [40022] = "sovereign twilight opal",
+    [40023] = "shifting twilight opal",
+    [40026] = "purified twilight opal",
+    [40027] = "royal twilight opal",
+    [40029] = "balanced twilight opal",
+    [40034] = "guardian's twilight opal",
+    [40037] = "inscribed monarch topaz",
+    [40038] = "etched monarch topaz",
+    [40041] = "fierce monarch topaz",
+    [40043] = "deadly monarch topaz",
+    [40044] = "glinting monarch topaz",
+    [40047] = "luminous monarch topaz",
+    [40048] = "potent monarch topaz",
+    [40049] = "veiled monarch topaz",
+    [40051] = "reckless monarch topaz",
+    [40052] = "wicked monarch topaz",
+    [40053] = "pristine monarch topaz",
+    [40055] = "stark monarch topaz",
+    [40088] = "vivid forest emerald",
+    [40089] = "enduring forest emerald",
+    [40094] = "dazzling forest emerald",
+    [40099] = "shining forest emerald",
+    [40100] = "lambent forest emerald",
+    [40104] = "intricate forest emerald",
+    [40105] = "energized forest emerald",
+    [40111] = "bold cardinal ruby",
+    [40112] = "delicate cardinal ruby",
+    [40113] = "runed cardinal ruby",
+    [40114] = "bright cardinal ruby",
+    [40117] = "fractured cardinal ruby",
+    [40118] = "precise cardinal ruby",
+    [40119] = "solid majestic zircon",
+    [40123] = "brilliant king's amber",
+    [40125] = "rigid king's amber",
+    [40128] = "quick king's amber",
+    [40129] = "sovereign dreadstone",
+    [40130] = "shifting dreadstone",
+    [40133] = "purified dreadstone",
+    [40134] = "royal dreadstone",
+    [40141] = "guardian's dreadstone",
+    [40142] = "inscribed ametrine",
+    [40143] = "etched ametrine",
+    [40146] = "fierce ametrine",
+    [40147] = "deadly ametrine",
+    [40148] = "glinting ametrine",
+    [40151] = "luminous ametrine",
+    [40152] = "potent ametrine",
+    [40153] = "veiled ametrine",
+    [40155] = "reckless ametrine",
+    [40156] = "wicked ametrine",
+    [40159] = "stark ametrine",
+    [40162] = "accurate ametrine",
+    [40166] = "vivid eye of zul",
+    [40175] = "dazzling eye of zul",
+    [40179] = "energized eye of zul",
+    [41285] = "chaotic skyflare diamond",
+    [41380] = "austere earthsiege diamond",
+    [41398] = "relentless earthsiege diamond",
+    [41400] = "thundering skyflare diamond",
+    [41401] = "insightful earthsiege diamond",
+    [42142] = "bold dragon's eye",
+    [42143] = "delicate dragon's eye",
+    [42702] = "enchanted tear",
+    [45862] = "bold stormjewel",
+    [49110] = "nightmare tear",
+}
+
+local gemClasses = {
+    Gem = true, Gems = true, ["宝石"] = true, ["寶石"] = true,
+    Edelstein = true, Gemme = true, Gema = true, ["Самоцвет"] = true,
+    Klejnot = true, ["보석"] = true,
+}
+
+local Utils = BistooltipUtils
+function Utils.IsGem(itemId, class)
+    local shop = BistooltipData and BistooltipData.Shopping
+    if gemKeys[itemId] or (shop and shop.colors and shop.colors[itemId]) then return true end
+    return class ~= nil and (class == _G.ITEM_CLASS_GEM or gemClasses[class] == true)
+end
+
 function Bistooltip_GetGemStatsByItemId(itemId)
     if not itemId or itemId <= 0 then return nil end
-    local name = GetItemInfo(itemId)
-    if not name then return nil end
-    return Bistooltip_GetGemStats(name)
+    local key = gemKeys[itemId]
+    if key then return Bistooltip_gem_stats[key] end
+    return Bistooltip_GetGemStats(GetItemInfo(itemId))
 end

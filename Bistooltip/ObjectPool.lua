@@ -271,7 +271,7 @@ local function ResetFontString(fs)
         fs:SetTextColor(1, 1, 1, 1)
         fs:SetJustifyH("LEFT")
         fs:SetJustifyV("MIDDLE")
-        fs:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+        fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 12, "")
         fs:SetWidth(0)
         fs:SetHeight(0)
     end

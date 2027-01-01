@@ -1,5 +1,9 @@
 -- Run with the real plugin main.lua path as arg[1]; no private inputs.
 local plugin = assert(arg[1], 'usage: test_server_plugins.lua <plugin/main.lua>')
+-- The published WOTLK5 S2 package predates the status handshake.
+local source = assert(io.open(plugin, "r"))
+local legacy = plugin:find("WOTLK5_S2",1,true) and not source:read("*a"):find("BeginServerPlugin",1,true)
+source:close()
 local say = print
 print = function() end -- Expected override diagnostics are noisy in a matrix.
 local noop = function() end
@@ -244,6 +248,8 @@ for _,faction in ipairs({'Alliance','Horde'}) do
             return insert(self,...)
         end
         dofile(plugin)
+        local expected = legacy and "inactive" or "active"
+        assert(BisTooltip:GetServerPluginStatus() == expected, "unexpected plugin status")
         BisTooltip.SetBiSSlotRank=rank
         BisTooltip.InsertBiSSlotRank=insert
         if plugin:find('Whitemane_Frostmourne', 1, true) then

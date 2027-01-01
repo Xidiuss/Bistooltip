@@ -78,7 +78,7 @@ function BistooltipReset.ResetFontString(fs)
     fs:SetAlpha(1)
 
     -- Reset font to default
-    fs:SetFont("Fonts\\FRIZQT__.TTF", 12, "")
+    fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 12, "")
 
     -- Reset size
     fs:SetWidth(0)

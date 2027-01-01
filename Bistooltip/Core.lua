@@ -23,7 +23,7 @@ BistooltipAddon = LibStub("AceAddon-3.0"):NewAddon("Bis-Tooltip")
 -- ============================================================
 
 local ADDON_NAME = "Bis-Tooltip"
-local ADDON_VERSION = "3.0.1"
+local ADDON_VERSION = "3.1.0"
 local ADDON_CREDITS = "backport by Silver [DisruptionAuras]"
 local SCAN_DEBOUNCE = 0.25
 
@@ -56,9 +56,24 @@ end
 -- Equipment / bags cache (debounced)
 -- ============================================================
 
+local function countItem(collection, upgrades, id, location)
+    if not id then return end
+    local base=upgrades and upgrades[id] or id
+    local row=collection[base]
+    if not row then
+        row={bags=0,equipped=0}
+        collection[base]=row
+    end
+    row[location]=row[location]+1
+    if base~=id and (location=="equipped" or not row.upgraded) then row.upgraded=id end
+end
+
 function BistooltipAddon:ScanEquipment(force)
     -- Build fresh table to avoid stale entries
     local collection = {}
+    local shop=BistooltipData and BistooltipData.Shopping
+    if shop and shop.refreshUpgradeFamilies then shop.refreshUpgradeFamilies() end
+    local upgrades=shop and shop.raidBase
 
     -- Bags only (0..NUM_BAG_SLOTS). This is tiny and safe.
     for bag = 0, NUM_BAG_SLOTS do
@@ -70,28 +85,11 @@ function BistooltipAddon:ScanEquipment(force)
             else
                 id = GetItemIDFromLink(GetContainerItemLink(bag, slot))
             end
-            if id then
-                local row = collection[id]
-                if not row then
-                    row = { bags = 0, equipped = 0 }
-                    collection[id] = row
-                end
-                row.bags = (row.bags or 0) + 1
-            end
+            countItem(collection,upgrades,id,"bags")
         end
     end
-
-    -- Equipped items (1..19)
-    for i = 1, 19 do
-        local id = GetInventoryItemID("player", i)
-        if id then
-            local row = collection[id]
-            if not row then
-                row = { bags = 0, equipped = 0 }
-                collection[id] = row
-            end
-            row.equipped = (row.equipped or 0) + 1
-        end
+    for i=1,19 do
+        countItem(collection,upgrades,GetInventoryItemID("player",i),"equipped")
     end
 
     -- Update global cache
@@ -142,6 +140,8 @@ local function CreateEquipmentWatcher()
             self:Hide()
             if BistooltipAddon and BistooltipAddon.ScanEquipment then
                 BistooltipAddon:ScanEquipment(false)
+                local shop = BistooltipData and BistooltipData.Shopping
+                if shop and shop.onInventory then shop.onInventory() end
             end
         end
     end)

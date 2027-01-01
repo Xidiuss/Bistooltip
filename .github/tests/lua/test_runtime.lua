@@ -84,7 +84,33 @@ dofile("Bistooltip/StateManager.lua")
 BistooltipUtils = { RemoveFromUISpecialFrames = noop }
 BistooltipData = {}
 BistooltipUI = {}
+dofile("Bistooltip/Locale.lua")
+dofile("Bistooltip/GemData.lua")
 dofile("Bistooltip/BislistUI.lua")
+
+test("issue 1: localized gems stay out of the enchant column", function()
+    local draw = upvalue(BistooltipAddon.showMainFrame, "drawSpecData")
+    local row = upvalue(draw, "CreateCustomSlotRow")
+    local gems = upvalue(row, "CollectGemIdsFromSlot")
+    local enchant = upvalue(row, "GetSlotEnchantInfo")
+    local old = GetItemInfo
+    local fixture = {}
+    setmetatable(fixture, { __index = _G })
+    setfenv(assert(loadfile("Bistooltip/Bistooltip_wowtbc_bislists.lua")), fixture)()
+    local slots = fixture.Bistooltip_wowtbc_bislists.Warrior.Fury.T9
+    for _, class in ipairs({"宝石", "寶石", "Edelstein", "Gemme", "Gema", "Самоцвет", "Gem"}) do
+        rawset(_G, "GetItemInfo", function(id)
+            return "物品", nil, nil, nil, nil, id == 38374 and "消耗品" or class, nil, nil, nil, "icon"
+        end)
+        local waist, legs = slots[8], slots[9]
+        assert(waist.slot_name == "Waist" and not enchant(waist))
+        assert(table.concat(gems(waist), ",") == "40142,40142,40111")
+        assert(select(3, enchant(legs)) == 38374 and #gems(legs) == 2)
+        assert(Bistooltip_GetGemStatsByItemId(40111):find("20"))
+    end
+    rawset(_G, "GetItemInfo", old)
+    assert(BistooltipUtils.IsGem(40111, nil) and not BistooltipUtils.IsGem(38374, nil))
+end)
 
 test("independent source option removes the BIS column without hiding costs", function()
     local draw = upvalue(BistooltipAddon.showMainFrame, "drawSpecData")

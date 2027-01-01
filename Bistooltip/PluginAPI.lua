@@ -20,6 +20,56 @@
 -- server, not a specific ranking DB.
 BisTooltip = BisTooltip or {}
 
+-- Freeze the enabled server plugins before either can mutate core data.
+-- GetAddOnInfo is the 3.3.5a API; host tests may omit it.
+local serverPlugins = {
+  { id = "Bistooltip_Whitemane_Frostmourne", name = "Whitemane: Frostmourne" },
+  { id = "Bistooltip_WOTLK5_S2", name = "WOTLK5 S2" },
+}
+local enabledPlugins = {}
+for _, plugin in ipairs(serverPlugins) do
+  if type(GetAddOnInfo) == "function" then
+    local name, _, _, enabled = GetAddOnInfo(plugin.id)
+    if name and (enabled == true or enabled == 1) then
+      enabledPlugins[#enabledPlugins + 1] = plugin.name
+    end
+  end
+end
+local pluginConflict = #enabledPlugins > 1
+local startedPlugin, completedPlugin
+local conflictWarned = false
+local api = BisTooltip
+
+function api:BeginServerPlugin(id)
+  if startedPlugin and startedPlugin ~= id then pluginConflict = true end
+  if pluginConflict then
+    if not conflictWarned then
+      print("|cffff4444Bis-Tooltip: server plugin conflict.|r Disable one server plugin in AddOns, then /reload. Server plugin loading blocked.")
+      conflictWarned = true
+    end
+    return false
+  end
+  startedPlugin = id
+  return true
+end
+
+function api:CompleteServerPlugin(id)
+  if startedPlugin == id and not pluginConflict then completedPlugin = id end
+end
+
+function api:GetServerPluginStatus()
+  if pluginConflict then
+    return "conflict", "Server plugin conflict", "Disable one server plugin in AddOns, then /reload."
+  end
+  for _, plugin in ipairs(serverPlugins) do
+    if completedPlugin == plugin.id then return "active", plugin.name, "Server plugin loaded successfully." end
+  end
+  if startedPlugin or #enabledPlugins > 0 then
+    return "pending", "Server plugin not ready", "Plugin loading did not complete. Check Lua errors, then /reload."
+  end
+  return "inactive", "Core only", "No active server plugin."
+end
+
 local warned = {}
 local function plugName(p)
   if type(p) == "string" and p ~= "" then return p end

@@ -66,7 +66,7 @@ BistooltipConstants.UI = {
 -- ============================================================
 
 BistooltipConstants.FONTS = {
-    DEFAULT = "Fonts\\FRIZQT__.TTF",
+    DEFAULT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",
     SIZE_TINY = 9,
     SIZE_SMALL = 11,
     SIZE_MEDIUM = 12,
