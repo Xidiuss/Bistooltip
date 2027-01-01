@@ -62,15 +62,24 @@ local function check()
     return false
   end
   assert(hasVendor(40455,"Emblem of Ascension",25),"missing staff offer from Magistrix Vergilius")
-  assert(hasVendor(39728,"Emblem of Ascension",12),"missing Ascension alternative to Valor")
   assert(hasVendor(1500066,"Ascended Crest",15),"missing blade offer from Magistrix Ghostel")
-  -- Owner scans dated 2026-10-05; chest/gloves prices confirmed for all classes.
+  -- December 2 Dalaran scans plus previously confirmed class token prices.
   local reviewed={
-    {"Valor",700,{39728,39757,40191,40207,40267,40268,40321,40322,40337,40342}},
-    {"Valor",2200,{40635}},
-    {"Valor",1650,{40638,40742,40743,40745,40746,40747,40748,40749,40750,40751}},
-    {"Valor",1250,{40717,40718,40719,40720,40721,40722,40723,40724,
+    {"Emblem of Ascension",80,{150005,130031}},
+    {"Justice",700,{39728,39757,40191,40207,40267,40268,40321,40322,40337,40342}},
+    {"Justice",2200,{40635}},
+    {"Justice",1650,{40638,40742,40743,40745,40746,40747,40748,40749,40750,40751}},
+    {"Justice",1250,{40717,40718,40719,40720,40721,40722,40723,40724,
       40733,40734,40735,40736,40737,40738,40739,40740,40741}},
+    {"Justice",3500,{42943,42946,42947,48718}},
+    {"Justice",2725,{42991,42992}},
+    {"Justice",2175,{42944,42945,42948,42949,42950,42951,42952,42984,42985,
+      48677,48683,48685,48687,48689,48691,48716}},
+    {"Valor",700,{45114,45144,45145,45169,45254,45255,45270,45436,45509,45510,46138}},
+    {"Valor",2200,{45633,45639,45841,45842,45843,45844,45845,45846,45847,45848}},
+    {"Valor",1250,{45819,45820,45821,45822,45823}},
+    {"Valor",1650,{45824,45825,45826,45827,45828,45829,45830,45831,
+      45833,45834,45835,45836,45837,45838,45839,45840}},
     {"Honor Points",1650,{43950,44710,44711,44713,49702}},
     {"Justice",2200,{40610,40611,40612}},
     {"Justice",1650,{40613,40614,40615}},
@@ -100,7 +109,7 @@ local function check()
       assert(amount==group[2] and currency==group[1],"incorrect displayed vendor cost for "..id)
       local vendors,seen=0,{}
       for _,entry in ipairs(BisTooltip_ItemAcquisition[id]) do
-        if entry.kind=="VENDOR" and entry.cost[1].currency~="Emblem of Ascension" then
+        if entry.kind=="VENDOR" then
           vendors=vendors+1
         end
         seen[BisTooltip_FormatSource(entry)]=true
@@ -111,13 +120,15 @@ local function check()
       end
     end
   end
+  local dual={[1500123]=true,[1500636]=true,[1500639]=true}
   local priced=0
   for id,entries in pairs(BisTooltip_ItemAcquisition) do
     local imported=false
     for _,entry in ipairs(entries) do
       if entry.kind=="VENDOR" then
         for _,cost in ipairs(entry.cost) do
-          if cost.currency=="Justice" or cost.currency=="Valor" then imported=true end
+          if cost.currency=="Justice" or cost.currency=="Valor"
+            or cost.currency=="Emblem of Ascension" or cost.currency=="Ascended Crest" then imported=true end
         end
       end
     end
@@ -126,18 +137,18 @@ local function check()
       local seen,vendors={},0
       for _,entry in ipairs(entries) do
         seen[BisTooltip_FormatSource(entry)]=true
-        if entry.kind=="VENDOR" and entry.cost[1].currency~="Emblem of Ascension" then
+        if entry.kind=="VENDOR" then
           vendors=vendors+1
         end
       end
-      assert(vendors==1,"obsolete vendor price retained for "..id)
+      assert(vendors==(dual[id] and 2 or 1),"obsolete vendor price retained for "..id)
       for source in pairs(baseline[id] or {}) do
         assert(seen[source],"non-vendor source lost for "..id..": "..source)
       end
     end
   end
-  assert(priced==119,"expected 119 reviewed Justice/Valor offers, got "..priced)
-  local scanned={["Emblem of Ascension"]=0,["Ascended Crest"]=0}
+  assert(priced==586,"expected 586 reviewed Justice/Valor or Ascension offers, got "..priced)
+  local scanned={["Emblem of Ascension"]=0,["Ascended Crest"]=0,["Echo of the Titans"]=0,["Echo of the Necropolis"]=0}
   for id,entries in pairs(BisTooltip_ItemAcquisition) do
     for _,entry in ipairs(entries) do
       assert(entry.kind~="VENDOR" or #entry.cost>0,"unverified empty vendor source for "..id)
@@ -150,16 +161,36 @@ local function check()
       end
     end
   end
-  assert(scanned["Emblem of Ascension"]==251,"expected 251 scanned Ascension offers")
+  assert(scanned["Emblem of Ascension"]==243,"expected 243 current Ascension offers")
   assert(scanned["Ascended Crest"]==200,"expected 200 scanned Ascended Crest offers")
   assert(hasRoute(132001,"ACTIVITY","Whitemane quest (details pending)"),"Sulfuras quest route missing")
   assert(hasRoute(132003,"ACTIVITY","Whitemane quest (details pending)"),"Thunderfury quest route missing")
   assert(hasRoute(150005,"DROP","NAXXRAMAS_25N_KEL_THUZAD"),"Stormcoil 25N Kel'Thuzad drop missing")
-  assert(hasVendor(45286,"Echo of the Titans",12),"active Echo of the Titans route missing")
+  assert(hasRoute(130031,"ACTIVITY","Whitemane quest (details pending)"),"Armata Strigoi quest route missing")
+  assert(scanned["Echo of the Titans"]==68 and scanned["Echo of the Necropolis"]==45)
+  for _,id in ipairs({46323,45946,45888,46322,46321,45943,46037,46068,45293,45871,46045,46046,46048,46320,45993,45867,46042,45456,45988,46095,46096,45300,45297,45295,45928,45982,45869,46044,46039,46049,46041,46050,45989,46032,46043,46034}) do
+    assert(hasVendor(id,"Echo of the Titans",28),"wrong Echo price for "..id)
+  end
+  for _,id in ipairs({45930,46035,45931,45870,46067,45868,45286,45990,46021,45703,45449,45947,45887,45876,46033,45296,45945,46038,45929,46097,45886,45877,45933,45294,45448,45308,46036,46051,46047,45447,46040}) do
+    assert(hasVendor(id,"Echo of the Titans",56),"wrong Echo price for "..id)
+  end
+  for _,id in ipairs({45087}) do
+    assert(hasVendor(id,"Echo of the Titans",14),"wrong Echo price for "..id)
+  end
+  for _,id in ipairs({44660,44657,44659,44658,1500123,1500639,1500636}) do
+    if dual[id] then assert(hasVendor(id,"Ascended Crest",15),"missing Crest alternative for "..id) end
+    assert(hasVendor(id,"Echo of the Necropolis",32),"wrong Echo price for "..id)
+  end
+  for _,id in ipairs({150006}) do
+    assert(hasVendor(id,"Echo of the Necropolis",50),"wrong Echo price for "..id)
+  end
+  for _,id in ipairs({43998,39470,39276,39258,40519,39423,39229,43988,39401,39468,39426,39404,39298,43993,39416,40491,40430,39233,40475,40426,40497,40526,40488,40427,40474,40489,39292,39389,39424,43989,39344,39392,39257,40623,40620,40617,39421}) do
+    assert(hasVendor(id,"Echo of the Necropolis",16),"wrong Echo price for "..id)
+  end
   local drops=0
   for _,entry in ipairs(BisTooltip_ItemAcquisition[46017]) do if entry.kind=="DROP" then drops=drops+1 end end
   assert(drops==14,"planned item overwrote Val'anyr drops")
 end
 check()
 for round=1,4 do BisTooltip_ReplayOverlay(); check() end
-say("Whitemane import policy: OK (37 ranks; 451 Ascension vendor offers; 119 Justice/Valor prices; 5 commendations; 195 PvP prices; four replays)")
+say("Whitemane import policy: OK (37 ranks; 113 Echo prices, three dual offers; 107 standard scan entries; four replays)")

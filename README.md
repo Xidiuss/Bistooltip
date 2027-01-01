@@ -4,7 +4,7 @@
 
 **A Core data overlay for Frostmourne custom currencies, vendor offers, and legendary rankings.**
 
-![Version 1.0.2](https://img.shields.io/badge/version-1.0.2-4c8eda)
+![Version 1.1.0](https://img.shields.io/badge/version-1.1.0-4c8eda)
 ![WoW 3.3.5a](https://img.shields.io/badge/WoW-3.3.5a-c79c6e)
 
 </div>
@@ -15,8 +15,8 @@ This overlay is **not** a selectable ranking database. Continue to choose **WoWS
 
 ## Quick Start
 
-1. Install BiSTooltip Core 3.0.0 from the `main` branch or `core-v3.0.0` release.
-2. Download this plugin from `Bistooltip_Whitemane_Frostmourne` or the `whitemane-frostmourne-v1.0.1` release.
+1. Install BiSTooltip Core 3.1.0 from the `main` branch.
+2. Download this plugin from `Bistooltip_Whitemane_Frostmourne`.
 3. Place both addon folders directly under `World of Warcraft/Interface/AddOns/`.
 4. Enable **Bis-Tooltip** and **Bistooltip — Whitemane: Frostmourne** at character selection.
 5. Confirm that chat shows `Whitemane Frostmourne loaded`, then enter `/bis` and use Core normally.
@@ -35,7 +35,9 @@ Do not place the plugin inside the Core folder. Enable only the server overlay t
 
 ## What the Overlay Adds
 
-- **Custom-currency offers:** includes reviewed Echo of the Titans prices and the December 2, 2026 Dalaran vendor prices for Emblem of Ascension and Ascended Crest.
+- **Custom-currency offers:** includes Echo of the Titans, Echo of the Necropolis, Emblem of Ascension and Ascended Crest prices.
+- **Wishlist support for Core 3.1.0:** includes currency artwork, slot offers, socket information and static EP estimates.
+- **Raid upgrades:** confirmed upgraded IDs count toward their base items in ownership checks. An arrow marks the upgraded item.
 - **Reviewed Justice and Valor prices:** vendor offers replace obsolete vendor prices while keeping non-vendor drops, tokens, marks, and activities.
 - **Legendary rank insertions:** selected Frostmourne legendary weapons move to rank 1 for supported class/spec/phase targets without duplicating the item.
 - **Known activity sources:** confirmed quest/drop methods are added as activity descriptions when an exact merchant cost or encounter is not part of the data.
@@ -58,7 +60,7 @@ After installing both current packages:
 3. Select Mage → Arcane → T7 and inspect the Weapon slot. Atiesh item `130023` should be the leading legendary ranking.
 4. Switch the bottom-bar database selector to **wowtbc.gg**, wait for the view to rebuild, then switch back to **WoWSimsBP (STANDARD)**.
 5. Recheck the currency route and representative ranking. Each acquisition should appear once, and the legendary insertion should return when its class/spec/phase target exists.
-6. Run `/bisemblem 40455` for the 25 Emblem of Ascension offer and `/bisemblem 1500066` for the 15 Ascended Crest offer. Item `39728` should show both 700 Valor and 12 Emblem of Ascension as separate offers.
+6. Run `/bisemblem 40455` for the 25 Emblem of Ascension price and `/bisemblem 1500066` for the 15 Ascended Crest price. Item `39728` should show one vendor price of 700 Justice.
 
 Some profiles or phases are not present in both bundled databases. Core safely defers a valid overlay target that the active database cannot display; that does not turn the plugin into a third database.
 
@@ -72,10 +74,10 @@ Some profiles or phases are not present in both bundled databases. Core safely d
 
 ## Component Identity
 
-| Component | Branch | Release tag | Addon folder |
+| Component | Branch | Version or tag | Addon folder |
 | --- | --- | --- | --- |
-| Required Core | `main` | `core-v3.0.0` | `Bistooltip` |
-| This plugin | `Bistooltip_Whitemane_Frostmourne` | `whitemane-frostmourne-v1.0.1` | `Bistooltip_Whitemane_Frostmourne` |
+| Required Core | `main` | 3.1.0 | `Bistooltip` |
+| This plugin | `Bistooltip_Whitemane_Frostmourne` | 1.1.0 | `Bistooltip_Whitemane_Frostmourne` |
 
 The Scanner and WOTLK5 S2 packages are separate components and are not required by this plugin.
 
