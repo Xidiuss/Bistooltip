@@ -6,6 +6,7 @@
 - Added separate font controls for the main window and wishlist, each adjustable from +0 to +5 px.
 - Added customizable item markers, row highlights, price status indicators, colored value bars and budget balances. Fixed outlines obscuring cart markers after reopening Options.
 - Improved four-digit currency prices, aligned the cost heading and made the comparison panel optional.
+- Fixed the cart count to follow the same specialization and currency filters as the wishlist, even while closed.
 - Added a character wishlist, shared currency budget, alternative prices, duplicate-slot warnings and a separate purchase order for each specialization.
 - Added Vendor BIS with five choices per slot, searchable offers, pinned choices and a custom shopping order. The regular MAIN list keeps its original ranking.
 - Added side-by-side item links with icons, hover tooltips and signed EP differences when scoring data is available. The comparison shows its reference and separates stat gains from losses.

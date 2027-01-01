@@ -463,9 +463,22 @@ local function ledger()
     end
 end
 
+local function updateBadge(count)
+    S.open:SetText("       "..count)
+    S.open.hint=L("Wishlist").."  "..count
+    if count<#S.db.list then
+        S.open.hint=S.open.hint.."\n"..L("All specs").." · "..L("All currencies").."  "..#S.db.list
+    end
+end
+
 function S.refresh()
-    if not panel or not panel:IsShown() or not S.db or options().enabled==false then return end
+    if not panel or not S.db or options().enabled==false then return end
+    if not panel:IsShown() then
+        updateBadge(S.visibleCount())
+        return
+    end
     local rows,totals,current=S.summary()
+    updateBadge(#rows)
     local counts=S.wallet()
     local epOnly=options().metric=="ep"
     local unit
@@ -546,7 +559,11 @@ function S.refresh()
     end
     local compare=active and options().compare~=false
     show(panel.preview,compare)
-    show(panel.empty,not active)
+    show(panel.empty,not active and #S.db.list==0)
+    show(panel.clearFilters,not active and #S.db.list>0)
+    if not active and #S.db.list>0 then
+        panel.clearFilters:SetText(L("Show all purchases").." ("..#S.db.list..")")
+    end
     if active then S.active=rows[active].x end
     if compare then
         updateComparison(rows[active])
@@ -632,6 +649,12 @@ local function createPanel(parent)
     panel.costTitle:SetText(L("COST"))
     panel.valueTitle=text(panel,385,41,65)
     panel.valueTitle:SetJustifyH("CENTER")
+    panel.clearFilters=button(panel,95,118,300,30,"",function()
+        S.onlySpec=false
+        S.walletFilter=nil
+        panel.page=1
+        S.refresh()
+    end)
     panel.empty=text(panel,26,125,430)
     panel.empty:SetText(L("Select an item, then click the cart."))
     panel.lines={}
@@ -1007,7 +1030,6 @@ function S.layout(bottom,scroll)
     toggle(bar.best,S.top)
     for _,b in ipairs(bar.filters) do toggle(b,S.filters[b.currency]) end
     show(S.open,options().enabled~=false)
-    S.open:SetText("       "..#S.db.list)
     toggle(S.open,panel:IsShown())
     if bottom._vendor and bottom._vendor._isActive~=on then bottom._vendor:SetActive(on) end
     if dialog:IsShown() and (not dialog.pending or dialog.pending.context~=S.context) then dialog:Hide() end

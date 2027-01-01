@@ -426,3 +426,38 @@ if shop.realm=="Frostmourne" then
     shop.toggleWalletFilter(mark)
     print("Holy T8: seven wishlist items, reference and wallet OK")
 end
+
+-- The title badge follows the same scope as the wishlist, even when collapsed.
+shop.begin("Priest","Discipline","T8",false)
+shop.db.list={}
+shop.onlySpec=true
+shop.walletFilter=nil
+shop.optimize=false
+for i=1,6 do
+    shop.db.list[i]={id=i,slot="Back",profile="Priest/Holy",phase="T8",currency=i==1 and "Crest" or mark}
+end
+panel:Hide()
+refresh()
+assert(tonumber(shop.open.label)==0,"empty Discipline basket shows Holy items")
+shop.open:click()
+assert(#panel.rows==0 and tonumber(shop.open.label)==0 and panel.clearFilters.shown)
+panel.clearFilters:click()
+assert(not panel.clearFilters.shown and not shop.onlySpec and not shop.walletFilter)
+panel.scope:click()
+assert(#panel.rows==0 and tonumber(shop.open.label)==0)
+panel.scope:click()
+assert(#panel.rows==6 and tonumber(shop.open.label)==6)
+panel.walletButtons[1]:click()
+assert(#panel.rows==5 and tonumber(shop.open.label)==5)
+panel.lines[1].remove:click()
+assert(#panel.rows==4 and tonumber(shop.open.label)==4)
+panel.scope:click()
+assert(#panel.rows==0 and tonumber(shop.open.label)==0)
+panel.walletButtons[1]:click()
+assert(tonumber(shop.open.label)==0 and #shop.db.list==5)
+shop.begin("Priest","Holy","T8",false)
+refresh()
+assert(tonumber(shop.open.label)==5)
+for _=1,5 do panel.lines[1].remove:click() end
+assert(#shop.db.list==0 and tonumber(shop.open.label)==0 and panel.empty.shown and not panel.clearFilters.shown)
+print("shopping badge: OK (role, wallet, removal, closed panel)")

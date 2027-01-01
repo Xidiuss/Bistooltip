@@ -81,7 +81,7 @@ Personal item priorities, the selected ranking database, and window scale are ac
 
 ### Wishlist and comparison
 
-Select a vendor item and click the cart at the end of its row. Open the wishlist with the cart in the title bar. Click a price to cycle through confirmed alternatives. A budget icon filters the wishlist without changing the main grid or the total cost. The optimization toggle preserves your manual order.
+Select a vendor item and click the cart at the end of its row. Open the wishlist with the cart in the title bar. Click a price to cycle through confirmed alternatives. A budget icon filters the wishlist without changing the main grid or the total cost. The title-bar cart counts entries matching the current specialization and currency filters across all pages. If the filters hide every entry, click **Show all purchases** to see the full list. The optimization toggle preserves your manual order.
 
 Hover over either name or icon in the comparison to see its tooltip. Click to open the item link or Shift-click to insert it in chat. Right-click a grid item while VENDOR or the wishlist is open to set or clear your reference for that specialization and slot.
 

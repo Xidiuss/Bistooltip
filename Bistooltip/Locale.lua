@@ -15,6 +15,8 @@ function C.SetLocale(code)
     if code == "esMX" then code = "esES" end
     if code == "zhCN" then
         strings = {
+            ["All currencies"] = "全部货币",
+            ["Show all purchases"] = "显示全部购物计划",
             ["Comparison unit"] = "对比单位",
             ["By role"] = "按职责",
             ["Show value bar"] = "显示数值条",
@@ -200,6 +202,8 @@ function C.SetLocale(code)
         }
     elseif code == "zhTW" then
         strings = {
+            ["All currencies"] = "全部貨幣",
+            ["Show all purchases"] = "顯示所有購買計畫",
             ["Comparison unit"] = "比較單位",
             ["By role"] = "依角色",
             ["Show value bar"] = "顯示數值條",
@@ -385,6 +389,8 @@ function C.SetLocale(code)
         }
     elseif code == "plPL" then
         strings = {
+            ["All currencies"] = "Wszystkie marki",
+            ["Show all purchases"] = "Pokaż wszystkie zakupy",
             ["Comparison unit"] = "Jednostka porównania",
             ["By role"] = "Według roli",
             ["Show value bar"] = "Pokaż pasek wartości",
@@ -568,6 +574,8 @@ function C.SetLocale(code)
         }
     elseif code == "deDE" then
         strings = {
+            ["All currencies"] = "Alle Währungen",
+            ["Show all purchases"] = "Alle Käufe anzeigen",
             ["Comparison unit"] = "Vergleichseinheit",
             ["By role"] = "Nach Rolle",
             ["Show value bar"] = "Wertbalken anzeigen",
@@ -748,6 +756,8 @@ function C.SetLocale(code)
         }
     elseif code == "frFR" then
         strings = {
+            ["All currencies"] = "Toutes les monnaies",
+            ["Show all purchases"] = "Afficher tous les achats",
             ["Comparison unit"] = "Unité de comparaison",
             ["By role"] = "Par rôle",
             ["Show value bar"] = "Afficher la barre",
@@ -920,6 +930,8 @@ function C.SetLocale(code)
         }
     elseif code == "esES" then
         strings = {
+            ["All currencies"] = "Todas las monedas",
+            ["Show all purchases"] = "Mostrar todas las compras",
             ["Comparison unit"] = "Unidad de comparación",
             ["By role"] = "Por función",
             ["Show value bar"] = "Mostrar barra de valor",
@@ -1103,6 +1115,8 @@ function C.SetLocale(code)
         }
     elseif code == "ruRU" then
         strings = {
+            ["All currencies"] = "Все валюты",
+            ["Show all purchases"] = "Показать все покупки",
             ["Comparison unit"] = "Единица сравнения",
             ["By role"] = "По роли",
             ["Show value bar"] = "Показать шкалу",

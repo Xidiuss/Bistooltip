@@ -419,6 +419,21 @@ local function comparison(x,current)
     return ref,source,a and b and a-b,approximate
 end
 
+local function visible(entry)
+    return (not S.onlySpec or entry.profile==S.profile)
+        and (not S.walletFilter or entry.currency==S.walletFilter)
+end
+
+-- A closed wishlist only needs the count, not a gear snapshot or a price calculation.
+function S.visibleCount()
+    if not S.onlySpec and not S.walletFilter then return #S.db.list end
+    local count=0
+    for _,entry in ipairs(S.db.list) do
+        if visible(entry) then count=count+1 end
+    end
+    return count
+end
+
 function S.summary()
     local rows,totals={},{}
     local current=S.rememberGear()
@@ -426,7 +441,7 @@ function S.summary()
         local cost=S.price(x.id,false,x.currency)
         local have=D.GetOwnedCount(x.id)>0
         if not have and cost then totals[x.currency]=(totals[x.currency] or 0)+cost.amount end
-        if (not S.onlySpec or x.profile==S.profile) and (not S.walletFilter or x.currency==S.walletFilter) then
+        if visible(x) then
             local ref,source,delta,approximate=comparison(x,current)
             -- A missing outfit has no measured gain. Prioritize absolute item value per mark.
             local target=source:sub(1,4)=="BIS " or source=="Empty slot"
