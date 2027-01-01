@@ -13,7 +13,7 @@
 BiSTooltip Core is a universal addon for standard World of Warcraft: Wrath of the Lich King 3.3.5a. It intentionally contains no private-server custom items, currencies, vendors, or rules; server-specific data belongs in optional plugins. Core 3.1.0 adds ranked gear information and acquisition sources to item tooltips, then brings the same data into a browsable checklist window with two ranking databases, faction-aware data, ownership tracking, vendor views, and personal priorities.
 
 <p align="center">
-  <img src=".github/assets/readme/core-overview.png" alt="BiSTooltip Core main window with ranked gear and acquisition sources" width="520">
+  <img src=".github/assets/readme/core-overview.png" alt="Protection Warrior T8 rankings in MAIN with ownership and vendor markers" width="520">
 </p>
 
 <table>
@@ -22,7 +22,7 @@ BiSTooltip Core is a universal addon for standard World of Warcraft: Wrath of th
       <img src=".github/assets/readme/core-tooltip.png" alt="BiSTooltip item tooltip with rankings and source details" width="320">
     </td>
     <td align="center" width="50%">
-      <img src=".github/assets/readme/core-vendor.png" alt="BiSTooltip vendor view with item purchase routes" width="360">
+      <img src=".github/assets/readme/core-vendor.png" alt="Vendor mode with currency icons, prices and mark filters" width="360">
     </td>
   </tr>
   <tr>
@@ -36,6 +36,8 @@ BiSTooltip Core is a universal addon for standard World of Warcraft: Wrath of th
     </td>
   </tr>
 </table>
+
+The screenshots show Core 3.1.0 with the optional Whitemane Frostmourne plugin enabled.
 
 ## Quick Start
 
@@ -80,6 +82,8 @@ Shift-click an available item to link it in chat. Ctrl-click previews equipment 
 Personal item priorities, the selected ranking database, and window scale are account-wide. Priorities are reconciled by item ID after a database change. Character, specialization, and phase are preserved by name when the destination database contains them; otherwise the window uses a safe available profile.
 
 ### Wishlist and comparison
+
+![Vendor BIS and a five-item Protection Warrior wishlist with physical EHP comparison and currency balances](.github/assets/readme/core-wishlist.png)
 
 Select a vendor item and click the cart at the end of its row. Open the wishlist with the cart in the title bar. Click a price to cycle through confirmed alternatives. A budget icon filters the wishlist without changing the main grid or the total cost. The title-bar cart counts entries matching the current specialization and currency filters across all pages. If the filters hide every entry, click **Show all purchases** to see the full list. The optimization toggle preserves your manual order.
 
